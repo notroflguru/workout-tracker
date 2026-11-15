@@ -46,45 +46,45 @@ cp .env.example .env
 
 Измените значения в `.env`.
 
-## Запуск PostgreSQL
+## Запуск через Docker Compose
+
+Для сборки и запуска PostgreSQL и Spring Boot приложения:
 
 ```bash
-docker compose up -d postgres
+docker compose up --build -d
 ```
 
-Проверить состояние контейнера:
+Команда автоматически:
+- собирает Java-приложение с помощью Maven;
+- запускает PostgreSQL;
+- ожидает готовности базы данных;
+- запускает Spring Boot приложение;
+- применяет Flyway-миграции.
+
+Проверить состояние контейнеров:
 
 ```bash
 docker compose ps
 ```
 
-Остановить PostgreSQL:
+Посмотреть логи приложения:
 
 ```bash
-docker compose down
+docker compose logs -f app
 ```
 
-## Запуск приложения
-
-Через Maven Wrapper:
+Посмотреть логи PostgreSQL:
 
 ```bash
-mvnw.cmd spring-boot:run
+docker compose logs -f postgres
 ```
 
-Для Linux/macOS:
+После запуска:
 
-```bash
-./mvnw spring-boot:run
-```
-
-По умолчанию используется профиль `local`.
-
-Запуск с конкретным профилем:
-
-```bash
-mvnw.cmd spring-boot:run -Dspring-boot.run.profiles=local
-```
+- API: http://localhost:8080
+- Swagger UI: http://localhost:8080/api/docs
+- OpenAPI JSON: http://localhost:8080/v3/api-docs
+- PostgreSQL: localhost:5432
 
 ## Сборка
 
@@ -192,18 +192,23 @@ src/main/java/notroflguru/workouttracker
 
 ## Переменные окружения
 
-| Переменная               | Назначение              |
-|--------------------------|-------------------------|
-| `POSTGRES_DB`            | имя базы данных         |
-| `POSTGRES_USER`          | пользователь PostgreSQL |
-| `POSTGRES_PASSWORD`      | пароль PostgreSQL       |
-| `POSTGRES_PORT`          | внешний порт PostgreSQL |
-| `JWT_SECRET`             | секрет для подписи JWT  |
-| `INITIAL_ADMIN_LOGIN`    | логин для админа        |
-| `INITIAL_ADMIN_PASSWORD` | пароль для админа       |
-| `INITIAL_ADMIN_EMAIL`    | почта для админа        |
+| Переменная               | Назначение                      |
+|--------------------------|---------------------------------|
+| `APP_PORT`               | внешний порт приложения         |
+| `POSTGRES_DB`            | имя базы данных                 |
+| `POSTGRES_USER`          | пользователь PostgreSQL         |
+| `POSTGRES_PASSWORD`      | пароль PostgreSQL               |
+| `POSTGRES_PORT`          | внешний порт PostgreSQL         |
+| `SPRING_PROFILES_ACTIVE` | активный профиль Spring         |
+| `JWT_SECRET`             | секрет для подписи JWT          |
+| `JWT_EXPIRATION_MS`      | время жизни JWT в миллисекундах |
+| `INITIAL_ADMIN_LOGIN`    | логин для админа                |
+| `INITIAL_ADMIN_PASSWORD` | пароль для админа               |
+| `INITIAL_ADMIN_EMAIL`    | почта для админа                |
 
 ## Остановка
+
+Остановить и удалить контейнеры:
 
 ```bash
 docker compose down
