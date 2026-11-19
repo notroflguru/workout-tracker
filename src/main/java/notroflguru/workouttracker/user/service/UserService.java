@@ -2,9 +2,11 @@ package notroflguru.workouttracker.user.service;
 
 import lombok.extern.slf4j.Slf4j;
 import notroflguru.workouttracker.user.dto.UserMapper;
+import notroflguru.workouttracker.user.dto.request.ChangePasswordRequest;
 import notroflguru.workouttracker.user.dto.request.PatchUserRequest;
 import notroflguru.workouttracker.user.dto.request.RegisterRequest;
 import notroflguru.workouttracker.user.dto.response.UserResponse;
+import notroflguru.workouttracker.user.exception.InvalidPasswordException;
 import notroflguru.workouttracker.user.exception.UserAlreadyExistsException;
 import notroflguru.workouttracker.user.exception.UserNotFoundException;
 import notroflguru.workouttracker.user.model.Role;
@@ -36,7 +38,10 @@ public class UserService {
 
         String login = normalizeIdentifier(request.getLogin());
         String email = normalizeIdentifier(request.getEmail());
-        String name = request.getName().trim();
+        String name = null;
+        if (request.getName() != null) {
+            name = request.getName().trim();
+        }
 
         if (userRepository.existsByLogin(login)) {
             throw new UserAlreadyExistsException("логином", login);
@@ -48,7 +53,9 @@ public class UserService {
 
         User user = new User();
         user.setLogin(login);
-        user.setName(name);
+        if (name != null) {
+            user.setName(name);
+        }
         user.setEmail(email);
         user.setPasswordHash(
                 passwordEncoder.encode(request.getPassword())
@@ -87,17 +94,42 @@ public class UserService {
             user.setEmail(email);
         }
 
-        if (request.getPassword() != null && !request.getPassword().isBlank()) {
-            user.setPasswordHash(
-                    passwordEncoder.encode(request.getPassword())
-            );
-        }
-
         log.info("Successfully patched user with ID: {}", user.getId());
 
         return userMapper.toResponse(user);
     }
 
+    @Transactional
+    public UserResponse changePassword(
+            SecurityUser userDetails,
+            ChangePasswordRequest request
+    ) {
+        User user = userRepository.findById(
+                userDetails.getUser().getId()
+        ).orElseThrow(UserNotFoundException::new);
+
+        if (!passwordEncoder.matches(
+                request.getOldPassword(),
+                user.getPasswordHash()
+        )) {
+            throw new InvalidPasswordException("Old password is incorrect");
+        }
+
+        if (passwordEncoder.matches(
+                request.getNewPassword(),
+                user.getPasswordHash()
+        )) {
+            throw new InvalidPasswordException("New password must differ from the old password");
+        }
+
+        user.setPasswordHash(
+                passwordEncoder.encode(request.getNewPassword())
+        );
+
+        log.info("Successfully changed password for user with ID: {}", user.getId());
+
+        return userMapper.toResponse(user);
+    }
 
     private String normalizeIdentifier(String identifier) {
         return identifier.trim().toLowerCase();

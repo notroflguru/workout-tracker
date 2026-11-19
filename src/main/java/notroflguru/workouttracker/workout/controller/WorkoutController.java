@@ -8,6 +8,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import notroflguru.workouttracker.user.security.SecurityUser;
 import notroflguru.workouttracker.workout.dto.request.PatchWorkoutRequest;
+import notroflguru.workouttracker.workout.dto.response.ExerciseSetResponse;
 import notroflguru.workouttracker.workout.dto.response.ShortWorkoutResponse;
 import notroflguru.workouttracker.workout.dto.response.WorkoutResponse;
 import notroflguru.workouttracker.workout.dto.request.CreateWorkoutRequest;

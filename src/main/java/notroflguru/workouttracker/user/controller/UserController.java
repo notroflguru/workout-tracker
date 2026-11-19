@@ -4,6 +4,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import notroflguru.workouttracker.user.dto.request.ChangePasswordRequest;
 import notroflguru.workouttracker.user.dto.request.PatchUserRequest;
 import notroflguru.workouttracker.user.dto.response.UserResponse;
 import notroflguru.workouttracker.user.security.SecurityUser;
@@ -46,6 +47,17 @@ public class UserController {
     ) {
 
         UserResponse response = service.patchUser(userDetails, request);
+
+        return ResponseEntity.ok(response);
+    }
+
+    @PostMapping("/change-password")
+    public ResponseEntity<UserResponse> changePassword(
+            @AuthenticationPrincipal SecurityUser userDetails,
+            @Valid @RequestBody ChangePasswordRequest request
+            ) {
+
+        UserResponse response = service.changePassword(userDetails, request);
 
         return ResponseEntity.ok(response);
     }

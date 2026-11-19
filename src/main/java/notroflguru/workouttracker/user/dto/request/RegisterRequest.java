@@ -29,7 +29,7 @@ public class RegisterRequest {
     @NotBlank
     @Size(min = 8, max = 100)
     @Pattern(
-            regexp = "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[@$!%*?&_])[A-Za-z\\d@$!%*?&_]{8,}$",
+            regexp = "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[@$!%*?&_])[A-Za-z\\d@$!%*?&_]{8,100}$",
             message = "Пароль должен состоять минимум из 8 символов, включать заглавные и строчные буквы, цифры и специальные знаки."
     )
     @Schema(description = "Пароль пользователя", example = "Very_Strong_Password_123")

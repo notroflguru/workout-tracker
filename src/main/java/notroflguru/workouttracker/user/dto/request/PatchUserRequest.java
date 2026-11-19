@@ -15,13 +15,6 @@ public class PatchUserRequest {
     @Schema(description = "Почта пользователя", example = "changed_user@example.com")
     private String email;
 
-    @Size(min = 8, max = 100)
-    @Pattern(
-            regexp = "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[@$!%*?&_])[A-Za-z\\d@$!%*?&_]{8,}$",
-            message = "Пароль должен состоять минимум из 8 символов, включать заглавные и строчные буквы, цифры и специальные знаки."
-    )
-    @Schema(description = "Пароль пользователя", example = "Very_Strong_Password_123")
-    private String password;
 
     public String getName() {
         return name;
@@ -39,11 +32,4 @@ public class PatchUserRequest {
         this.email = email;
     }
 
-    public String getPassword() {
-        return password;
-    }
-
-    public void setPassword(String password) {
-        this.password = password;
-    }
 }
