@@ -47,7 +47,6 @@ public class WorkoutService {
     ) {
         workout.setDate(request.getDate());
         workout.setNotes(request.getNotes());
-        workout.removeAllWorkoutExercises();
 
         Map<Long, Exercise> exercisesById = loadExercises(request);
 
@@ -64,6 +63,7 @@ public class WorkoutService {
                 .orElseThrow(WorkoutNotFoundException::new);
     }
 
+    @Transactional
     public WorkoutResponse createWorkout(CreateWorkoutRequest request, Long userId) {
         User user = userRepository.findById(userId)
                 .orElseThrow(UserNotFoundException::new);
@@ -174,7 +174,11 @@ public class WorkoutService {
     ) {
         Workout workout = findById(id, userId);
 
+        // Release old positions before inserting replacements with the same numbers.
+        workout.removeAllWorkoutExercises();
+        workoutRepository.flush();
         applyRequest(workout, request);
+        workoutRepository.flush(); // Include generated exercise and set IDs in the response.
 
         log.info("Successfully replaced workout with ID: {}", id);
 

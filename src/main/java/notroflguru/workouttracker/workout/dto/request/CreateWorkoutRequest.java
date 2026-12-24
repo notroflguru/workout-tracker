@@ -18,9 +18,9 @@ public class CreateWorkoutRequest {
     @Schema(description = "Заметка к тренировке", example = "Тяжелая тренировка ног")
     private String notes;
 
-    @NotNull @NotEmpty
-    @Schema(description = "Список упражнений, которые были в тренировке")
-    private List<@Valid CreateWorkoutExerciseRequest> workoutExerciseRequestList;
+    @NotEmpty
+    @Schema(description = "Упражнения в порядке выполнения")
+    private List<@NotNull @Valid CreateWorkoutExerciseRequest> workoutExerciseRequestList;
 
     public LocalDate getDate() {
         return date;

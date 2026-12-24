@@ -22,7 +22,6 @@ public class WorkoutMapper {
         WorkoutExercise entity = new WorkoutExercise();
 
         entity.setExercise(exercise);
-        entity.setOrderNumber(request.getOrderNumber());
 
         return entity;
     }
@@ -33,7 +32,6 @@ public class WorkoutMapper {
         exerciseSet.setWeight(request.getWeight());
         exerciseSet.setReps(request.getReps());
         exerciseSet.setRir(request.getRir());
-        exerciseSet.setOrderNumber(request.getOrderNumber());
 
         return exerciseSet;
     }

@@ -12,12 +12,12 @@ public class CreateWorkoutExerciseRequest {
     private Long exerciseId;
 
     @Positive
-    @Schema(description = "Порядок выполнения упражнения в тренировке", example = "1")
-    private int orderNumber;
+    @Schema(deprecated = true, description = "Порядок определяется позицией в массиве. Поле можно опустить.")
+    private Integer orderNumber;
 
-    @NotNull @NotEmpty
-    @Schema(description = "Список подходов в упражнении")
-    private List<@Valid CreateExerciseSetRequest> exerciseSetRequestList;
+    @NotEmpty
+    @Schema(description = "Подходы в порядке выполнения")
+    private List<@NotNull @Valid CreateExerciseSetRequest> exerciseSetRequestList;
 
     public Long getExerciseId() {
         return exerciseId;
@@ -27,11 +27,11 @@ public class CreateWorkoutExerciseRequest {
         this.exerciseId = exerciseId;
     }
 
-    public int getOrderNumber() {
+    public Integer getOrderNumber() {
         return orderNumber;
     }
 
-    public void setOrderNumber(int orderNumber) {
+    public void setOrderNumber(Integer orderNumber) {
         this.orderNumber = orderNumber;
     }
 

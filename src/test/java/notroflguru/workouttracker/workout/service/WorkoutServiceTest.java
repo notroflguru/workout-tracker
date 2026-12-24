@@ -24,6 +24,9 @@ import notroflguru.workouttracker.workout.repository.WorkoutRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.jdbc.Sql;
@@ -91,10 +94,10 @@ public class WorkoutServiceTest extends PostgresIntegrationTest {
     }
     private CreateWorkoutRequest createWorkoutRequest() {
 
-        CreateExerciseSetRequest exerciseSetRequest1 = createExerciseSetRequest(120.0, 5, "2-3", 1);
-        CreateExerciseSetRequest exerciseSetRequest2 = createExerciseSetRequest(125.0, 3, "1", 2);
-        CreateExerciseSetRequest exerciseSetRequest3 = createExerciseSetRequest(160.0, 5, "5-6", 1);
-        CreateExerciseSetRequest exerciseSetRequest4 = createExerciseSetRequest(180.0, 3, "2-3", 2);
+        CreateExerciseSetRequest exerciseSetRequest1 = createExerciseSetRequest(120.0, 5, "2-3");
+        CreateExerciseSetRequest exerciseSetRequest2 = createExerciseSetRequest(125.0, 3, "1");
+        CreateExerciseSetRequest exerciseSetRequest3 = createExerciseSetRequest(160.0, 5, "5-6");
+        CreateExerciseSetRequest exerciseSetRequest4 = createExerciseSetRequest(180.0, 3, "2-3");
 
 
         List<CreateExerciseSetRequest> exerciseSetRequestList1 = new ArrayList<>();
@@ -105,8 +108,8 @@ public class WorkoutServiceTest extends PostgresIntegrationTest {
         exerciseSetRequestList2.add(exerciseSetRequest3);
         exerciseSetRequestList2.add(exerciseSetRequest4);
 
-        CreateWorkoutExerciseRequest workoutExerciseRequest1 = createWorkoutExerciseRequest(exerciseSetRequestList1, exercise1.getId(), 1);
-        CreateWorkoutExerciseRequest workoutExerciseRequest2 = createWorkoutExerciseRequest(exerciseSetRequestList2, exercise2.getId(), 2);
+        CreateWorkoutExerciseRequest workoutExerciseRequest1 = createWorkoutExerciseRequest(exerciseSetRequestList1, exercise1.getId());
+        CreateWorkoutExerciseRequest workoutExerciseRequest2 = createWorkoutExerciseRequest(exerciseSetRequestList2, exercise2.getId());
 
 
         List<CreateWorkoutExerciseRequest> workoutExerciseRequestList = new ArrayList<>();
@@ -231,25 +234,23 @@ public class WorkoutServiceTest extends PostgresIntegrationTest {
 
 
 
-    private CreateExerciseSetRequest createExerciseSetRequest(double weight, int reps, String rir, int orderNumber) {
+    private CreateExerciseSetRequest createExerciseSetRequest(double weight, int reps, String rir) {
 
         CreateExerciseSetRequest request = new CreateExerciseSetRequest();
 
         request.setWeight(BigDecimal.valueOf(weight));
         request.setReps(reps);
         request.setRir(rir);
-        request.setOrderNumber(orderNumber);
 
         return request;
     }
 
-    private CreateWorkoutExerciseRequest createWorkoutExerciseRequest(List<CreateExerciseSetRequest> list, Long id, int orderNumber) {
+    private CreateWorkoutExerciseRequest createWorkoutExerciseRequest(List<CreateExerciseSetRequest> list, Long id) {
 
         CreateWorkoutExerciseRequest request = new CreateWorkoutExerciseRequest();
 
         request.setExerciseSetRequestList(list);
         request.setExerciseId(id);
-        request.setOrderNumber(orderNumber);
 
         return request;
     }
@@ -492,6 +493,69 @@ public class WorkoutServiceTest extends PostgresIntegrationTest {
         assertEquals(first.getDate(), workouts.get(0).getDate());
         assertEquals(second.getId(), workouts.get(1).getId());
         assertEquals(second.getDate(), workouts.get(1).getDate());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "UPDATE workout SET notes = repeat('x', 256)",
+            "UPDATE workout_exercise SET order_number = 0",
+            "UPDATE workout_exercise SET order_number = 1",
+            "UPDATE exercise_set SET order_number = -1",
+            "UPDATE exercise_set SET order_number = 1",
+            "UPDATE exercise_set SET reps = 0",
+            "UPDATE exercise_set SET weight = 0",
+            "UPDATE exercise_set SET rir = '5-2'",
+            "UPDATE exercise_set SET rir = '100'"
+    })
+    void databaseRejectsInvalidWorkoutData(String sql) {
+        workoutService.createWorkout(createWorkoutRequest(), user.getId());
+        assertThrows(DataIntegrityViolationException.class, () -> jdbcTemplate.update(sql));
+    }
+
+    @Test
+    void replaceWorkout_UsesArrayPositionsAndPersistsNewIds() {
+        Long id = workoutService.createWorkout(createWorkoutRequest(), user.getId()).getId();
+        CreateWorkoutRequest replacement = createWorkoutRequest();
+        var exercises = replacement.getWorkoutExerciseRequestList();
+        java.util.Collections.reverse(exercises);
+        exercises.forEach(exercise -> exercise.setOrderNumber(7));
+        var sets = exercises.get(0).getExerciseSetRequestList();
+        java.util.Collections.reverse(sets);
+        sets.forEach(set -> set.setOrderNumber(3));
+        sets.get(0).setWeight(null);
+        sets.get(0).setRir(null);
+
+        var response = workoutService.replaceWorkout(id, replacement, user.getId());
+        var saved = workoutService.findWorkoutById(id, user.getId()).getWorkoutExerciseResponseList();
+        assertEquals(exercise2.getId(), saved.get(0).getExerciseId());
+        assertEquals(exercise1.getId(), saved.get(1).getExerciseId());
+        assertEquals(1, saved.get(0).getOrderNumber());
+        assertEquals(2, saved.get(1).getOrderNumber());
+        var savedSets = saved.get(0).getExerciseSetResponseList();
+        assertEquals(3, savedSets.get(0).getReps());
+        assertEquals(1, savedSets.get(0).getOrderNumber());
+        assertEquals(2, savedSets.get(1).getOrderNumber());
+        assertNull(savedSets.get(0).getWeight());
+        assertNull(savedSets.get(0).getRir());
+        var returned = response.getWorkoutExerciseResponseList().get(0);
+        assertEquals(saved.get(0).getId(), returned.getId());
+        assertEquals(savedSets.get(0).getId(), returned.getExerciseSetResponseList().get(0).getId());
+    }
+
+    @Test
+    void replaceWorkout_RollsBackRemovalWhenExerciseDoesNotExist() {
+        var original = workoutService.createWorkout(createWorkoutRequest(), user.getId());
+        var replacement = createWorkoutRequest();
+        replacement.getWorkoutExerciseRequestList().get(1).setExerciseId(Long.MAX_VALUE);
+
+        assertThrows(ExerciseNotFoundException.class, () ->
+                workoutService.replaceWorkout(original.getId(), replacement, user.getId()));
+
+        var saved = workoutService.findWorkoutById(original.getId(), user.getId());
+        assertEquals(2, saved.getWorkoutExerciseResponseList().size());
+        assertEquals(original.getWorkoutExerciseResponseList().get(0).getId(),
+                saved.getWorkoutExerciseResponseList().get(0).getId());
+        assertEquals(4, exerciseSetRepository.count());
     }
 
     @Test

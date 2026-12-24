@@ -69,6 +69,7 @@ public class WorkoutExercise {
     }
 
     public void addExerciseSet(ExerciseSet exerciseSet) {
+        exerciseSet.setOrderNumber(exerciseSetList.size() + 1);
         exerciseSetList.add(exerciseSet);
         exerciseSet.setWorkoutExercise(this);
     }

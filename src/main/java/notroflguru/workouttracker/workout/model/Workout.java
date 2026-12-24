@@ -54,6 +54,7 @@ public class Workout {
     }
 
     public void addWorkoutExercise(WorkoutExercise workoutExercise) {
+        workoutExercise.setOrderNumber(workoutExerciseList.size() + 1);
         workoutExerciseList.add(workoutExercise);
         workoutExercise.setWorkout(this);
     }

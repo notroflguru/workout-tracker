@@ -17,6 +17,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -351,6 +353,45 @@ public class WorkoutControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(requestJson))
                 .andExpect(status().isBadRequest());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"10-1", "100", "3-", "-1", "2-100", "x"})
+    void invalidRirReturns400(String rir) throws Exception {
+        mockMvc.perform(post("/api/workouts")
+                        .with(authentication(authentication))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(workoutWithSet("{\"reps\": 8, \"rir\": \"" + rir + "\"}")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"0", "99", "2-3", "0-0"})
+    void validRirAndOmittedOrderNumbersReturn201(String rir) throws Exception {
+        mockMvc.perform(post("/api/workouts")
+                        .with(authentication(authentication))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(workoutWithSet("{\"reps\": 8, \"rir\": \"" + rir + "\"}")))
+                .andExpect(status().isCreated());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"null", "{\"reps\":8,\"weight\":0.001}", "{\"reps\":8,\"weight\":100000000000000000}"})
+    void invalidSetReturns400(String set) throws Exception {
+        mockMvc.perform(post("/api/workouts")
+                        .with(authentication(authentication))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(workoutWithSet(set)))
+                .andExpect(status().isBadRequest());
+    }
+
+    private String workoutWithSet(String set) {
+        return """
+                {"date":"2026-10-22","workoutExerciseRequestList":[
+                    {"exerciseId":2,"exerciseSetRequestList":[%s]}
+                ]}
+                """.formatted(set);
     }
 
     @Test
