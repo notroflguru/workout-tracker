@@ -4,7 +4,6 @@ notes.md
 .env
 
 target/
-.mvn/
 !**/src/main/**/target/
 !**/src/test/**/target/
 
