@@ -1,54 +1,26 @@
 package notroflguru.workouttracker.user.service;
 
+import notroflguru.workouttracker.PostgresIntegrationTest;
 import notroflguru.workouttracker.user.dto.request.RegisterRequest;
 import notroflguru.workouttracker.user.exception.UserAlreadyExistsException;
 import notroflguru.workouttracker.user.model.Role;
 import notroflguru.workouttracker.user.model.User;
 import notroflguru.workouttracker.user.repository.UserRepository;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
-import org.testcontainers.containers.PostgreSQLContainer;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
+import org.springframework.test.context.jdbc.Sql;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-@Testcontainers
-@SpringBootTest
-@ActiveProfiles("test")
-class UserServiceIntegrationTest {
-
-    @Container
-    static PostgreSQLContainer<?> postgres =
-            new PostgreSQLContainer<>("postgres:18.6-alpine")
-                    .withDatabaseName("workout-database-test")
-                    .withUsername("test")
-                    .withPassword("test");
-
-    @DynamicPropertySource
-    static void configureDatabase(DynamicPropertyRegistry registry) {
-        registry.add("spring.datasource.url", postgres::getJdbcUrl);
-        registry.add("spring.datasource.username", postgres::getUsername);
-        registry.add("spring.datasource.password", postgres::getPassword);
-        registry.add("spring.jpa.hibernate.ddl-auto", () -> "create-drop");
-    }
+@Sql(statements = "DELETE FROM users WHERE login IN ('pavel', 'another')", executionPhase = Sql.ExecutionPhase.AFTER_TEST_METHOD)
+class UserServiceIntegrationTest extends PostgresIntegrationTest {
 
     @Autowired
     private UserService userService;
 
     @Autowired
     private UserRepository userRepository;
-
-    @BeforeEach
-    void setUp() {
-        userRepository.deleteAll();
-    }
 
     @Test
     @DisplayName("Should successfully create user")
@@ -101,7 +73,7 @@ class UserServiceIntegrationTest {
                 () -> userService.createUser(duplicate)
         );
 
-        assertEquals(1, userRepository.count());
+        assertEquals(1, userRepository.countByRole(Role.USER));
     }
 
     @Test
@@ -117,7 +89,7 @@ class UserServiceIntegrationTest {
                 () -> userService.createUser(duplicate)
         );
 
-        assertEquals(1, userRepository.count());
+        assertEquals(1, userRepository.countByRole(Role.USER));
     }
 
     private RegisterRequest registerRequest() {
@@ -125,7 +97,7 @@ class UserServiceIntegrationTest {
         request.setLogin("pavel");
         request.setName("Pavel");
         request.setEmail("pavel@example.com");
-        request.setPassword("StrongPassword123");
+        request.setPassword("StrongPassword123!");
         return request;
     }
 }

@@ -1,36 +1,35 @@
 package notroflguru.workouttracker;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
-import org.testcontainers.containers.PostgreSQLContainer;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.jdbc.core.JdbcTemplate;
 
-@Testcontainers
-@ActiveProfiles("test")
-@SpringBootTest
-class WorkoutTrackerApplicationTests {
+import java.sql.SQLException;
 
-    @Container
-    static PostgreSQLContainer<?> postgres =
-            new PostgreSQLContainer<>("postgres:18.6-alpine")
-                    .withDatabaseName("workout-database-test")
-                    .withUsername("test")
-                    .withPassword("test");
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
-    @DynamicPropertySource
-    static void configureDatabase(DynamicPropertyRegistry registry) {
-        registry.add("spring.datasource.url", postgres::getJdbcUrl);
-        registry.add("spring.datasource.username", postgres::getUsername);
-        registry.add("spring.datasource.password", postgres::getPassword);
+class WorkoutTrackerApplicationTests extends PostgresIntegrationTest {
 
-        registry.add("spring.jpa.hibernate.ddl-auto", () -> "create-drop");
+    @Autowired
+    private JdbcTemplate jdbc;
+
+    @Test
+    void startupLoadsSeedExercisesAndInitialAdmin() {
+        assertEquals(1, jdbc.queryForObject(
+                "SELECT count(*) FROM exercise WHERE name = 'Bench press'", Integer.class));
+        assertEquals(1, jdbc.queryForObject(
+                "SELECT count(*) FROM users WHERE login = 'test_admin' AND role = 'ADMIN'", Integer.class));
     }
 
     @Test
-    void contextLoads() {
+    void databaseRejectsBlankExerciseDescription() {
+        DataIntegrityViolationException error = assertThrows(DataIntegrityViolationException.class,
+                () -> jdbc.update("INSERT INTO exercise (name, description) VALUES (?, ?)",
+                        "Invalid exercise", "     "));
+        SQLException cause = assertInstanceOf(SQLException.class, error.getMostSpecificCause());
+        assertEquals("23514", cause.getSQLState()); // PostgreSQL check_violation
     }
 }

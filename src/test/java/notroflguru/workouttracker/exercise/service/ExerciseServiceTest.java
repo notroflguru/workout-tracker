@@ -1,6 +1,7 @@
 package notroflguru.workouttracker.exercise.service;
 
 import jakarta.persistence.EntityManager;
+import notroflguru.workouttracker.PostgresIntegrationTest;
 import notroflguru.workouttracker.exercise.dto.request.CreateExerciseRequest;
 import notroflguru.workouttracker.exercise.dto.response.ExerciseResponse;
 import notroflguru.workouttracker.exercise.model.Exercise;
@@ -8,41 +9,17 @@ import notroflguru.workouttracker.exercise.model.Muscle;
 import notroflguru.workouttracker.exercise.exception.ExerciseAlreadyExistsException;
 import notroflguru.workouttracker.exercise.exception.ExerciseNotFoundException;
 import notroflguru.workouttracker.exercise.repository.ExerciseRepository;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
-import org.testcontainers.containers.PostgreSQLContainer;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
+import org.springframework.test.context.jdbc.Sql;
 
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-@Testcontainers
-@SpringBootTest
-@ActiveProfiles("test")
-class ExerciseServiceTest {
-
-    @Container
-    static PostgreSQLContainer<?> postgres =
-            new PostgreSQLContainer<>("postgres:18.6-alpine")
-                    .withDatabaseName("workout-database-test")
-                    .withUsername("test")
-                    .withPassword("test");
-
-    @DynamicPropertySource
-    static void configureDatabase(DynamicPropertyRegistry registry) {
-        registry.add("spring.datasource.url", postgres::getJdbcUrl);
-        registry.add("spring.datasource.username", postgres::getUsername);
-        registry.add("spring.datasource.password", postgres::getPassword);
-        registry.add("spring.jpa.hibernate.ddl-auto", () -> "create-drop");
-    }
+@Sql(statements = "DELETE FROM exercise WHERE name = 'Test bench press'", executionPhase = Sql.ExecutionPhase.AFTER_TEST_METHOD)
+class ExerciseServiceTest extends PostgresIntegrationTest {
 
     @Autowired
     private ExerciseService exerciseService;
@@ -53,20 +30,15 @@ class ExerciseServiceTest {
     @Autowired
     private EntityManager entityManager;
 
-    @BeforeEach
-    void setUp() {
-        exerciseRepository.deleteAll();
-    }
-
     // Успешное создание упражнения
     @Test
     @DisplayName("Should successfully create an exercise")
     void createExercise_ReturnsCreatedExercise() {
-        CreateExerciseRequest request = createExerciseRequest("Bench press");
+        CreateExerciseRequest request = createExerciseRequest("Test bench press");
 
         ExerciseResponse response = exerciseService.createExercise(request);
 
-        assertEquals("Bench press", response.getName());
+        assertEquals("Test bench press", response.getName());
         assertEquals("Bench press with a barbell", response.getDescription());
         assertEquals(List.of(Muscle.CHEST, Muscle.TRICEPS), response.getMuscleList());
     }
@@ -75,18 +47,18 @@ class ExerciseServiceTest {
     @Test
     @DisplayName("Should find an exercise by name ignoring case")
     void findExerciseByName_IgnoresCase() {
-        exerciseService.createExercise(createExerciseRequest("Bench press"));
+        exerciseService.createExercise(createExerciseRequest("Test bench press"));
 
-        ExerciseResponse response = exerciseService.findByName("bEnCh PrEsS");
+        ExerciseResponse response = exerciseService.findByName("Test bEnCh PrEsS");
 
-        assertEquals("Bench press", response.getName());
+        assertEquals("Test bench press", response.getName());
     }
 
     @Test
     @DisplayName("Should persist created exercise in database")
     void createExercise_PersistsExercise() {
         CreateExerciseRequest request =
-                createExerciseRequest("Bench press");
+                createExerciseRequest("Test bench press");
 
         entityManager.clear();
 
@@ -99,7 +71,7 @@ class ExerciseServiceTest {
                 .findById(response.getId())
                 .orElseThrow();
 
-        assertEquals("Bench press", savedExercise.getName());
+        assertEquals("Test bench press", savedExercise.getName());
         assertEquals("Bench press with a barbell",
                 savedExercise.getDescription());
         assertEquals(
@@ -113,12 +85,12 @@ class ExerciseServiceTest {
     @Test
     @DisplayName("Should find an exercise by ID")
     void findExerciseById_ReturnsExercise() {
-        ExerciseResponse createdExercise = exerciseService.createExercise(createExerciseRequest("Bench press"));
+        ExerciseResponse createdExercise = exerciseService.createExercise(createExerciseRequest("Test bench press"));
 
         ExerciseResponse response = exerciseService.findById(createdExercise.getId());
 
         assertEquals(createdExercise.getId(), response.getId());
-        assertEquals("Bench press", response.getName());
+        assertEquals("Test bench press", response.getName());
     }
 
     // Выброс исключения при поиске несуществующего упражнения
@@ -135,11 +107,11 @@ class ExerciseServiceTest {
     @Test
     @DisplayName("Should throw an exception when an exercise already exists")
     void createExercise_WhenExerciseAlreadyExists_ThrowsException() {
-        exerciseService.createExercise(createExerciseRequest("Bench press"));
+        exerciseService.createExercise(createExerciseRequest("Test bench press"));
 
         assertThrows(
                 ExerciseAlreadyExistsException.class,
-                () -> exerciseService.createExercise(createExerciseRequest("bEnCh PrEsS"))
+                () -> exerciseService.createExercise(createExerciseRequest("Test bEnCh PrEsS"))
         );
     }
 

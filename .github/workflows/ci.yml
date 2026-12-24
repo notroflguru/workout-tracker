@@ -26,7 +26,4 @@ jobs:
       - name: Run Maven verify
         env:
           SPRING_PROFILES_ACTIVE: test
-          INITIAL_ADMIN_LOGIN: ci_admin
-          INITIAL_ADMIN_EMAIL: ci-admin@example.com
-          INITIAL_ADMIN_PASSWORD: 'TestOnly_CI_123!'
         run: sh ./mvnw --batch-mode --no-transfer-progress verify

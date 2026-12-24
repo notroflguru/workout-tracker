@@ -94,6 +94,11 @@ mvnw.cmd clean package
 
 ## Тесты
 
+Для интеграционных тестов нужен запущенный Docker. Testcontainers поднимает один
+временный PostgreSQL на тестовую JVM. Flyway применяет миграции, затем Hibernate
+проверяет схему в режиме `validate`. Локальная БД, Docker Compose и файл `.env`
+для запуска тестов не требуются.
+
 ```bash
 mvnw.cmd test
 ```

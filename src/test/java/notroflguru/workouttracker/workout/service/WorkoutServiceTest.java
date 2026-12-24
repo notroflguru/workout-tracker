@@ -1,6 +1,7 @@
 package notroflguru.workouttracker.workout.service;
 
 import jakarta.persistence.EntityManager;
+import notroflguru.workouttracker.PostgresIntegrationTest;
 import notroflguru.workouttracker.exercise.model.Muscle;
 import notroflguru.workouttracker.exercise.exception.ExerciseNotFoundException;
 import notroflguru.workouttracker.exercise.model.Exercise;
@@ -24,14 +25,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
-import org.testcontainers.containers.PostgreSQLContainer;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
+import org.springframework.test.context.jdbc.Sql;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -41,25 +36,11 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-@Testcontainers
-@SpringBootTest
-@ActiveProfiles("test")
-public class WorkoutServiceTest {
-
-    @Container
-    static PostgreSQLContainer<?> postgres =
-            new PostgreSQLContainer<>("postgres:18.6-alpine")
-                    .withDatabaseName("workout-database-test")
-                    .withUsername("test")
-                    .withPassword("test");
-
-    @DynamicPropertySource
-    static void configureDatabase(DynamicPropertyRegistry registry) {
-        registry.add("spring.datasource.url", postgres::getJdbcUrl);
-        registry.add("spring.datasource.username", postgres::getUsername);
-        registry.add("spring.datasource.password", postgres::getPassword);
-        registry.add("spring.jpa.hibernate.ddl-auto", () -> "create-drop");
-    }
+@Sql(statements = {
+        "DELETE FROM users WHERE login = 'login'",
+        "DELETE FROM exercise WHERE name IN ('Test squat', 'Test deadlift')"
+}, executionPhase = Sql.ExecutionPhase.AFTER_TEST_METHOD)
+public class WorkoutServiceTest extends PostgresIntegrationTest {
 
     @Autowired
     private WorkoutService workoutService;
@@ -91,17 +72,14 @@ public class WorkoutServiceTest {
 
     @BeforeEach
     void setUp() {
-        workoutRepository.deleteAll();
-        exerciseRepository.deleteAll();
-        userRepository.deleteAll();
         exercise1 = new Exercise();
-        exercise1.setName("Squat");
+        exercise1.setName("Test squat");
         exercise1.setDescription("Squat with a barbell");
         exercise1.setMuscleList(List.of(Muscle.QUADRICEPS, Muscle.HAMSTRINGS, Muscle.GLUTES));
         exerciseRepository.save(exercise1);
         exercise2 = new Exercise();
-        exercise2.setName("Deadlift");
-        exercise2.setDescription("");
+        exercise2.setName("Test deadlift");
+        exercise2.setDescription("Deadlift with a barbell");
         exercise2.setMuscleList(List.of(Muscle.HAMSTRINGS, Muscle.GLUTES));
         exerciseRepository.save(exercise2);
         user = new User();
@@ -159,7 +137,7 @@ public class WorkoutServiceTest {
 
         WorkoutExerciseResponse workoutExerciseResponse1 = response.getWorkoutExerciseResponseList().get(0);
         assertEquals(exercise1.getId(), workoutExerciseResponse1.getExerciseId());
-        assertEquals("Squat", workoutExerciseResponse1.getExerciseName());
+        assertEquals("Test squat", workoutExerciseResponse1.getExerciseName());
         assertEquals(1, workoutExerciseResponse1.getOrderNumber());
 
         ExerciseSetResponse exerciseSetResponse1 = workoutExerciseResponse1.getExerciseSetResponseList().get(0);
@@ -176,7 +154,7 @@ public class WorkoutServiceTest {
 
         WorkoutExerciseResponse workoutExerciseResponse2 = response.getWorkoutExerciseResponseList().get(1);
         assertEquals(exercise2.getId(), workoutExerciseResponse2.getExerciseId());
-        assertEquals("Deadlift", workoutExerciseResponse2.getExerciseName());
+        assertEquals("Test deadlift", workoutExerciseResponse2.getExerciseName());
         assertEquals(2, workoutExerciseResponse2.getOrderNumber());
 
         ExerciseSetResponse exerciseSetResponse3 = workoutExerciseResponse2.getExerciseSetResponseList().get(0);
