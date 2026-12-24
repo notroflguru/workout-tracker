@@ -2,9 +2,11 @@ package notroflguru.workouttracker;
 
 import com.fasterxml.jackson.databind.exc.InvalidFormatException;
 import lombok.extern.slf4j.Slf4j;
+import notroflguru.workouttracker.admin.dto.exception.LastAdminDemotionException;
 import notroflguru.workouttracker.dto.ErrorResponse;
 import notroflguru.workouttracker.exercise.exception.ExerciseAlreadyExistsException;
 import notroflguru.workouttracker.exercise.exception.ExerciseNotFoundException;
+import notroflguru.workouttracker.user.exception.InvalidPasswordException;
 import notroflguru.workouttracker.user.exception.UserAlreadyExistsException;
 import notroflguru.workouttracker.user.exception.UserNotFoundException;
 import notroflguru.workouttracker.workout.exception.WorkoutNotFoundException;
@@ -60,6 +62,15 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(errorResponse);
     }
 
+    @ExceptionHandler(InvalidPasswordException.class)
+    public ResponseEntity<ErrorResponse> handleInvalidPasswordException(InvalidPasswordException exception) {
+
+        log.warn("Caught invalid password exception: {}", exception.getMessage());
+
+        ErrorResponse errorResponse = new ErrorResponse("INVALID_PASSWORD", exception.getMessage(), LocalDateTime.now());
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(errorResponse);
+    }
+
 
     // WORKOUT EXCEPTIONS
 
@@ -96,6 +107,17 @@ public class GlobalExceptionHandler {
     }
 
 
+    // ADMIN EXCEPTIONS
+
+
+    @ExceptionHandler(LastAdminDemotionException.class)
+    public ResponseEntity<ErrorResponse> handleLastAdminDemotionException(LastAdminDemotionException exception) {
+
+        log.warn("Tried to demote the last admin: {}", exception.getMessage());
+
+        ErrorResponse errorResponse = new ErrorResponse("LAST_ADMIN_DEMOTION_FORBIDDEN", exception.getMessage(), LocalDateTime.now());
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(errorResponse);
+    }
     // OTHERS
 
 

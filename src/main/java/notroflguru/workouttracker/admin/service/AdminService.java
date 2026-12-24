@@ -1,5 +1,6 @@
 package notroflguru.workouttracker.admin.service;
 
+import notroflguru.workouttracker.admin.dto.exception.LastAdminDemotionException;
 import notroflguru.workouttracker.admin.dto.request.ChangeUserRoleRequest;
 import notroflguru.workouttracker.user.dto.UserMapper;
 import notroflguru.workouttracker.user.dto.response.AdminUserResponse;
@@ -36,7 +37,7 @@ public class AdminService {
         if (user.getRole() == Role.ADMIN
                 && request.getRole() != Role.ADMIN
                 && userRepository.countByRole(Role.ADMIN) <= 1) {
-            throw new IllegalStateException("Cannot demote the last admin");
+            throw new LastAdminDemotionException("Cannot demote the last admin");
         }
 
         user.setRole(request.getRole());
