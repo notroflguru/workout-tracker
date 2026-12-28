@@ -1,0 +1,63 @@
+name: workout
+services:
+  postgres:
+    image: postgres:18.6-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: workout_tracker
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+    volumes:
+      - database:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "workout_tracker"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+    logging: &logs
+      driver: local
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  app:
+    image: eclipse-temurin:17-jre-alpine
+    restart: unless-stopped
+    user: "10001:10001"
+    working_dir: /srv
+    command: ["java", "-Xmx480m", "-jar", "app.jar"]
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/workout_tracker
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?}
+      SPRING_DATASOURCE_HIKARI_MAXIMUMPOOLSIZE: "5"
+      SPRINGDOC_API_DOCS_ENABLED: "false"
+      SPRINGDOC_SWAGGER_UI_ENABLED: "false"
+      JWT_SECRET: ${JWT_SECRET:?}
+      INITIAL_ADMIN_LOGIN: ${INITIAL_ADMIN_LOGIN:?}
+      INITIAL_ADMIN_EMAIL: ${INITIAL_ADMIN_EMAIL:?}
+      INITIAL_ADMIN_PASSWORD: ${INITIAL_ADMIN_PASSWORD:?}
+    volumes:
+      - ./app.jar:/srv/app.jar:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    logging: *logs
+
+  web:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./dist:/srv:ro
+      - certificates:/data
+    depends_on:
+      - app
+    logging: *logs
+
+volumes:
+  database:
+  certificates:

@@ -2,7 +2,7 @@ package notroflguru.workouttracker;
 
 import com.fasterxml.jackson.databind.exc.InvalidFormatException;
 import lombok.extern.slf4j.Slf4j;
-import notroflguru.workouttracker.admin.dto.exception.LastAdminDemotionException;
+import notroflguru.workouttracker.admin.exception.LastAdminDemotionException;
 import notroflguru.workouttracker.dto.ErrorResponse;
 import notroflguru.workouttracker.exercise.exception.ExerciseAlreadyExistsException;
 import notroflguru.workouttracker.exercise.exception.ExerciseNotFoundException;

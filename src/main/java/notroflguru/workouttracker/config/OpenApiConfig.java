@@ -24,7 +24,7 @@ public class OpenApiConfig {
                                 .url("https://github.com/notroflguru")))
                 .servers(List.of(
                         new Server().url("http://localhost:8080").description("Локальный сервер для разработки"),
-                        new Server().url("-").description("Продакшн сервер (пока отсутствует)")
+                        new Server().url("https://workout.roflguru.ru").description("Продакшен")
                 ));
     }
 }

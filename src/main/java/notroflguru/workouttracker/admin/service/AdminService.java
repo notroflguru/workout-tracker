@@ -1,6 +1,6 @@
 package notroflguru.workouttracker.admin.service;
 
-import notroflguru.workouttracker.admin.dto.exception.LastAdminDemotionException;
+import notroflguru.workouttracker.admin.exception.LastAdminDemotionException;
 import notroflguru.workouttracker.admin.dto.request.ChangeUserRoleRequest;
 import notroflguru.workouttracker.user.dto.UserMapper;
 import notroflguru.workouttracker.user.dto.response.AdminUserResponse;

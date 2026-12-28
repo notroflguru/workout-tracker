@@ -1,0 +1,74 @@
+[
+  {
+    "name": "Bench press",
+    "description": "Классический жим штанги лежа на горизонтальной скамье",
+    "muscleList": ["CHEST", "FRONT_DELTS", "TRICEPS"],
+    "id": 1
+  },
+  {
+    "name": "Squat",
+    "description": "Приседания со штангой на плечах",
+    "muscleList": ["QUADRICEPS", "GLUTES", "HAMSTRINGS"],
+    "id": 2
+  },
+  {
+    "name": "Deadlift",
+    "description": "Классическая становая тяга",
+    "muscleList": ["GLUTES", "SPINAL_ERECTORS", "HAMSTRINGS"],
+    "id": 3
+  },
+  {
+    "name": "Seated leg extension",
+    "description": "Разгибание ног в тренажере сидя",
+    "muscleList": ["QUADRICEPS"],
+    "id": 4
+  },
+  {
+    "name": "Seated leg curl",
+    "description": "Сгибание ног в тренажере сидя",
+    "muscleList": ["HAMSTRINGS"],
+    "id": 5
+  },
+  {
+    "name": "Lateral raises",
+    "description": "Махи гантелями в стороны",
+    "muscleList": ["SIDE_DELTS", "TRAPS"],
+    "id": 6
+  },
+  {
+    "name": "Chest fly",
+    "description": "Сведение рук в тренажере Пек-Дек",
+    "muscleList": ["CHEST", "FRONT_DELTS"],
+    "id": 7
+  },
+  {
+    "name": "Seated cable row",
+    "description": "Горизонтальная тяга к поясу в блоке",
+    "muscleList": ["LATS", "RHOMBOIDS", "TRAPS", "BICEPS"],
+    "id": 8
+  },
+  {
+    "name": "Pull ups",
+    "description": "Классические подтягивания на турнике",
+    "muscleList": ["LATS", "RHOMBOIDS", "BICEPS"],
+    "id": 9
+  },
+  {
+    "name": "Lat pull downs",
+    "description": "Вертикальная тяга блока к груди сидя",
+    "muscleList": ["LATS", "RHOMBOIDS", "BICEPS"],
+    "id": 10
+  },
+  {
+    "name": "Hammer curls",
+    "description": "Сгибания рук с гантелями",
+    "muscleList": ["BRACHIORADIALIS", "BRACHIALIS", "BICEPS"],
+    "id": 11
+  },
+  {
+    "name": "Triceps extensions",
+    "description": "Разгибания рук на трицепс в блоке",
+    "muscleList": ["TRICEPS"],
+    "id": 12
+  }
+]

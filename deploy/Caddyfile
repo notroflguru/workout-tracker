@@ -1,0 +1,11 @@
+workout.roflguru.ru {
+    encode gzip
+    handle /api/* {
+        reverse_proxy app:8080
+    }
+    handle {
+        root * /srv
+        header Cache-Control "no-cache"
+        file_server
+    }
+}

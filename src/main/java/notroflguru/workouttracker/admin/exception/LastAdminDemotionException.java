@@ -1,4 +1,4 @@
-package notroflguru.workouttracker.admin.dto.exception;
+package notroflguru.workouttracker.admin.exception;
 
 public class LastAdminDemotionException extends RuntimeException {
     public LastAdminDemotionException(String message) {

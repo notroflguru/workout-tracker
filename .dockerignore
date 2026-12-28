@@ -2,5 +2,6 @@
 .idea
 .mvn
 target
+frontend
 *.iml
 .env
