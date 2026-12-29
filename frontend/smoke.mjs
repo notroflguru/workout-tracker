@@ -43,6 +43,16 @@ try {
   }
   await click("Начать тренировку");
   await click("Добавить упражнение");
+  const icons = p.locator("dialog .row img.exercise-icon");
+  async function checkIcons(count) {
+    await icons.nth(count - 1).waitFor();
+    return icons.evaluateAll(async (images) => {
+      await Promise.all(images.map((img) => img.decode()));
+      return images.map((img) => img.currentSrc);
+    });
+  }
+  assert.equal(new Set(await checkIcons(seed.length)).size, seed.length);
+  await fit();
   await p.locator("dialog .row").first().click();
   await field("weight 1").fill("52,5");
   await field("reps 1").fill("8");
@@ -115,7 +125,20 @@ try {
     const send = (json, status = 200) => route.fulfill({ status, json });
     if (path === "/api/auth/login" || path === "/api/auth/register")
       return send({ user, token }, path.endsWith("login") ? 200 : 201);
-    if (path === "/api/exercises") return send(seed);
+    if (path === "/api/exercises") {
+      const extra = [
+        "Leg Press",
+        "Reverse Fly (Machine)",
+        "Seated Row (Machine)",
+        "Back Extension",
+        "Chest fly (elbow pads)",
+        "Lat Pulldown (Machine)",
+        "Lat pulldown (alternative machine)",
+      ];
+      return send([...seed, ...extra.map((name, i) => ({
+        id: 13 + i, name, muscleList: [],
+      }))]);
+    }
     if (req.headers().authorization !== "Bearer " + token)
       return route.fulfill({ status: 403 });
     if (path === "/api/workouts/2" && req.method() === "GET")
@@ -204,6 +227,11 @@ try {
   await button("Начать тренировку").waitFor();
   await click("Новая тренировка");
   await click("Добавить упражнение");
+  const sources = await checkIcons(19);
+  assert.equal(new Set(sources).size, 18);
+  assert.equal(sources[6], sources[16]);
+  assert.notEqual(sources[17], sources[18]);
+  await fit();
   await p.locator("dialog .row").first().click();
   await field("reps 1").fill("12");
   await saved();

@@ -2,6 +2,8 @@
 
 [Открыть Workout Tracker](https://workout.roflguru.ru/) · [Контракты API](../docs/api-contracts.md)
 
+Иллюстрации упражнений принадлежат AscendAPI / ExerciseDB. Источник и условия использования — [Alejor-Dev/ejercicios-dataset](https://github.com/Alejor-Dev/ejercicios-dataset#-license). Репозиторий указывает ограничение на учебное и некоммерческое исследовательское использование.
+
 Веб-клиент для [Workout Tracker API](../README.md) на React, TypeScript и Vite. В продакшене Caddy раздаёт сборку из `dist` и передаёт запросы `/api/*` в Spring Boot.
 
 ## Хранение данных

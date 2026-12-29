@@ -46,6 +46,7 @@ import {
   type Workout,
 } from "./model";
 import seed from "./seed.json";
+import { ExerciseIcon } from "./ExerciseIcon";
 import { Journal, Previous } from "./Journal";
 import { Account, Auth } from "./account";
 import "@fontsource-variable/manrope";
@@ -296,7 +297,10 @@ function Tracker({
         : await api<Exercise>("exercises/" + e.id, null);
       open(
         <>
-          <h2>{info.name}</h2>
+          <h2 className="exercise-title">
+            <ExerciseIcon name={info.name} />
+            {info.name}
+          </h2>
           <p>{info.description}</p>
           <p>{labels(info)}</p>
           <button
@@ -453,9 +457,7 @@ function Tracker({
                 <strong>{day().slice(-2)}</strong>
                 <span>
                   {pretty(day()).split(" ")[1]}
-                  <small>
-                    {weekday(day())}
-                  </small>
+                  <small>{weekday(day())}</small>
                 </span>
               </h1>
               {draft && (
@@ -527,11 +529,17 @@ function Tracker({
             <div className="details">
               {detail.workoutExerciseResponseList.map((e) => (
                 <section key={e.id}>
-                  <h2>{e.exerciseName}</h2>
+                  <h2 className="exercise-title">
+                    <ExerciseIcon name={e.exerciseName} />
+                    {e.exerciseName}
+                  </h2>
                   {e.exerciseSetResponseList.map((s) => (
                     <p key={s.id}>
-                      {s.orderNumber}. {s.weight !== null && (
-                        <><b className="load">{s.weight} кг</b> × </>
+                      {s.orderNumber}.{" "}
+                      {s.weight !== null && (
+                        <>
+                          <b className="load">{s.weight} кг</b> ×{" "}
+                        </>
                       )}
                       {s.reps} повт. {s.rir && " · RIR " + s.rir}
                     </p>
@@ -722,6 +730,7 @@ function ExerciseRow({
 }) {
   return (
     <button disabled={disabled} className="row" onClick={click}>
+      <ExerciseIcon name={e.name} />
       <span>
         {e.name}
         <small>{labels(e)}</small>
@@ -850,7 +859,10 @@ function Editor({
       {d.items.map((item, i) => (
         <section className="panel" key={i}>
           <div className="between">
-            <h2>{item.name}</h2>
+            <h2 className="exercise-title">
+              <ExerciseIcon name={item.name} />
+              {item.name}
+            </h2>
             <div className="arrows">
               {[-1, 1].map((n) => (
                 <button
