@@ -167,12 +167,15 @@ def deploy(state, target, manual=False):
 def main(command):
     os.chdir("/opt/workout")
     os.umask(0o077)
-    lock = open(".deploy.lock", "a")
-    fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-    state = json.loads(STATE.read_text())
     if command == "status":
-        print(state)
+        print(STATE.read_text().strip())
         return
+    lock = open(".deploy.lock", "a")
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        raise SystemExit("Deployment already running. Check workout-deploy status.")
+    state = json.loads(STATE.read_text())
     if state.get("pending"):
         recover(state)
         return

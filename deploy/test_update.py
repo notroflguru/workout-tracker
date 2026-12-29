@@ -1,4 +1,5 @@
 import io
+import fcntl
 import json
 import os
 from pathlib import Path
@@ -30,6 +31,15 @@ class ReleaseTest(unittest.TestCase):
 
     def saved(self):
         return json.loads(update.STATE.read_text())
+
+    def test_status_works_during_deployment(self):
+        update.save(dict(self.state, pending=self.new))
+        with open(".deploy.lock", "a") as lock, patch.object(os, "chdir"), patch.object(
+            os, "umask"
+        ), patch("builtins.print") as output:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            update.main("status")
+            self.assertEqual(json.loads(output.call_args.args[0])["pending"], self.new)
 
     def test_failed_health_check_restores_previous_version(self):
         self.activate.side_effect = [RuntimeError(), None]
