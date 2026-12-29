@@ -503,6 +503,11 @@ textarea {
   background: var(--rest);
   font-variant-numeric: tabular-nums;
 }
+.days button[data-adjacent]:not(.visited):not([aria-current]) {
+  color: #707579;
+  background: #f7f8f9;
+  font-weight: 500;
+}
 .days button[aria-current="date"] {
   box-shadow: inset 0 0 0 2px black;
 }

@@ -3,10 +3,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { day, pretty, type Summary } from "./model";
 
 const weekdays = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
-const shortDate = new Intl.DateTimeFormat("ru", {
-  day: "numeric",
-  month: "short",
-});
+const monthName = new Intl.DateTimeFormat("ru", { month: "long" });
 
 export function Attendance({
   records,
@@ -19,38 +16,33 @@ export function Attendance({
 }) {
   const [offset, shift] = useState(0);
   const today = new Date();
-  const first = new Date(today);
-  first.setHours(12, 0, 0, 0);
-  first.setDate(
-    first.getDate() - ((first.getDay() + 6) % 7) - 21 + offset * 28,
-  );
+  const first = new Date(today.getFullYear(), today.getMonth() + offset, 1, 12);
+  const year = first.getFullYear();
+  const month = first.getMonth();
+  const leading = (first.getDay() + 6) % 7;
+  const length = new Date(year, month + 1, 0, 12).getDate();
+  const weeks = Math.ceil((leading + length) / 7);
   const labels = weekdays.slice(0, weekdaysOnly ? 5 : 7);
-  const dates = Array.from({ length: 28 }, (_, i) => {
-    const date = new Date(first);
-    date.setDate(first.getDate() + i);
-    return date;
-  }).filter((_, i) => i % 7 < labels.length);
-  const end = dates[dates.length - 1];
+  const dates = Array.from({ length: weeks * 7 }, (_, i) =>
+    new Date(year, month, 1 - leading + i, 12),
+  ).filter((_, i) => i % 7 < labels.length);
   const visits = new Set(records.map((w) => w.date));
-  const startYear =
-    first.getFullYear() === end.getFullYear() ? "" : " " + first.getFullYear();
+  const title = monthName.format(first);
   return (
     <section className="attendance" aria-label="Календарь тренировок">
       <div className="between">
         <h2 aria-live="polite">
-          {shortDate.format(first)}
-          {startYear} – {shortDate.format(end)} {end.getFullYear()}
+          {title[0].toUpperCase() + title.slice(1)} {year}
         </h2>
         <div className="arrows">
           <button
-            aria-label="Предыдущие 4 недели"
+            aria-label="Предыдущий месяц"
             onClick={() => shift(offset - 1)}
           >
             <ChevronLeft size={19} />
           </button>
           <button
-            aria-label="Следующие 4 недели"
-            disabled={!offset}
+            aria-label="Следующий месяц"
             onClick={() => shift(offset + 1)}
           >
             <ChevronRight size={19} />
@@ -73,6 +65,7 @@ export function Attendance({
             <button
               key={iso}
               data-date={iso}
+              data-adjacent={date.getMonth() !== month || undefined}
               className={visited ? "visited" : ""}
               aria-current={iso === day(today) ? "date" : undefined}
               aria-label={

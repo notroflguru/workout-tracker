@@ -33,23 +33,29 @@ try {
       "horizontal overflow",
     );
   const url = "http://127.0.0.1:4189";
+  await p.clock.setFixedTime(new Date(2026, 11, 29, 12));
   await p.goto(url);
   await p.evaluate(() => navigator.serviceWorker.ready.then(() => true));
   const cells = p.locator(".days button");
-  await cells.nth(27).waitFor();
-  assert.equal(await cells.count(), 28);
-  const monday = await cells.first().getAttribute("data-date");
-  assert.equal(new Date(monday + "T12:00").getDay(), 1);
-  await click("Предыдущие 4 недели");
-  assert.notEqual(await cells.first().getAttribute("data-date"), monday);
-  await click("Следующие 4 недели");
-  assert.equal(await cells.first().getAttribute("data-date"), monday);
+  async function checkMonth(title, first, last, count) {
+    await p.getByRole("heading", { name: title }).waitFor();
+    assert.equal(await cells.count(), count);
+    assert.equal(await cells.first().getAttribute("data-date"), first);
+    assert.equal(await cells.last().getAttribute("data-date"), last);
+  }
+  await checkMonth("Декабрь 2026", "2026-11-30", "2027-01-03", 35);
+  await click("Следующий месяц");
+  await checkMonth("Январь 2027", "2026-12-28", "2027-01-31", 35);
+  await click("Следующий месяц");
+  await checkMonth("Февраль 2027", "2027-02-01", "2027-02-28", 28);
+  for (let i = 0; i < 3; i++) await click("Предыдущий месяц");
+  await checkMonth("Ноябрь 2026", "2026-10-26", "2026-12-06", 42);
+  await click("Следующий месяц");
   await click("Профиль");
   await click("Пн–Пт");
   await p.reload();
-  await cells.nth(19).waitFor();
-  assert.equal(await cells.count(), 20);
-  assert.equal(new Date(await cells.last().getAttribute("data-date") + "T12:00").getDay(), 5);
+  await checkMonth("Декабрь 2026", "2026-11-30", "2027-01-01", 25);
+  await p.clock.setFixedTime(new Date());
   await click("Профиль");
   await click("Пн–Вс");
   await click("Главная");
