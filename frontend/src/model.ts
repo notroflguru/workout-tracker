@@ -53,7 +53,7 @@ export type Workout = Summary & {
     }[];
   }[];
 };
-export type Row = { weight: string; reps: string; rir: string };
+export type Row = { done?: boolean; weight: string; reps: string; rir: string };
 export type Draft = {
   id?: number;
   date: string;

@@ -117,11 +117,21 @@ type ExerciseResponse = ShortExerciseResponse & { description: string }
 | Метод и путь | Тело | Успех | Особые ошибки |
 |---|---|---|---|
 | `GET /api/workouts` | — | 200 ShortWorkoutResponse[] | — |
+| `GET /api/workouts/exercises/{exerciseId}/history` | — | 200 ExerciseHistorySet[] | 404 упражнение |
 | `GET /api/workouts/{id}` | — | 200 WorkoutResponse | 404 тренировка |
 | `POST /api/workouts` | CreateWorkoutRequest | 201 WorkoutResponse | 404 упражнение или пользователь |
 | `PATCH /api/workouts/{id}` | PatchWorkoutRequest | 200 WorkoutResponse | 404 тренировка |
 | `PUT /api/workouts/{id}` | CreateWorkoutRequest | 200 WorkoutResponse | 404 тренировка или упражнение |
 | `DELETE /api/workouts/{id}` | — | 204 без тела | 404 тренировка |
+
+История упражнения содержит по одной строке на подход текущего пользователя. Сначала идут новые тренировки (дата и ID по убыванию), затем подходы в порядке записи. Если подходов нет, возвращается пустой массив. Клиент формирует CSV из всей выборки и вычисляет 1ПМ для жима лёжа, приседа и становой тяги. Отметка выполнения остаётся в локальном черновике.
+
+```ts
+type ExerciseHistorySet = {
+  workoutId: number, date: string, exerciseOrder: number, setOrder: number,
+  weight: number | null, reps: number, rir: string | null
+}
+```
 
 История возвращает только ID и дату. Сервер не гарантирует порядок списка и не принимает параметры фильтрации или пагинации. Для карточки с подходами нужно запросить тренировку по ID.
 
@@ -296,4 +306,4 @@ type ErrorResponse = {
 
 ## Черновики
 
-Серверных операций для черновиков, обновления JWT и экспорта истории сейчас нет. Срок JWT по умолчанию — 24 часа с момента выдачи. Повторный `POST /api/workouts` может создать дубликат, поскольку API не поддерживает ключ идемпотентности. [Хранение черновиков в веб-клиенте](../frontend/README.md#хранение-данных)
+Серверных операций для черновиков и обновления JWT сейчас нет. Срок JWT по умолчанию — 24 часа с момента выдачи. Повторный `POST /api/workouts` может создать дубликат, поскольку API не поддерживает ключ идемпотентности. [Хранение черновиков в веб-клиенте](../frontend/README.md#хранение-данных)

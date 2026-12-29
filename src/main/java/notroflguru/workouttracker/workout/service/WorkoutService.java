@@ -1,5 +1,6 @@
 package notroflguru.workouttracker.workout.service;
 
+import notroflguru.workouttracker.workout.dto.response.ExerciseHistorySet;
 import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
 import notroflguru.workouttracker.exercise.exception.ExerciseNotFoundException;
@@ -41,6 +42,14 @@ public class WorkoutService {
         this.workoutRepository = workoutRepository;
         this.exerciseRepository = exerciseRepository;
         this.userRepository = userRepository;
+    }
+
+    @Transactional
+    public List<ExerciseHistorySet> exerciseHistory(Long userId, Long exerciseId) {
+        if (!exerciseRepository.existsById(exerciseId)) {
+            throw new ExerciseNotFoundException();
+        }
+        return workoutRepository.findExerciseHistory(userId, exerciseId);
     }
 
     private void applyRequest(

@@ -81,7 +81,11 @@ try {
   await field("weight 1").fill("52,5");
   await field("reps 1").fill("8");
   await field("rir 1").fill("1-2");
+  await field("Подход 1 выполнен").check();
   await click("Подход");
+  assert.equal(await field("Подход 2 выполнен").isChecked(), false);
+  assert.equal(await p.locator(".set.done").count(), 1);
+  await p.locator(".set.done").getByText("1ПМ ≈ 65.5 кг").waitFor();
   await field("reps 2").fill("6");
   await saved();
   await fit();
@@ -90,8 +94,23 @@ try {
   await p.reload();
   await click("Продолжить");
   assert.equal(await field("reps 2").inputValue(), "6");
+  assert.equal(await field("Подход 1 выполнен").isChecked(), true);
+  await field("Подход 1 выполнен").uncheck();
+  assert.equal(await p.locator(".set.done").count(), 0);
   await click("Завершить тренировку");
   await p.locator(".details p").filter({ hasText: /52.5 кг × 6/ }).waitFor();
+  await click("Главная");
+  await click("Упражнения");
+  await p.locator(".row").first().click();
+  const history = p.locator(".exercise-history");
+  await history.getByText("65.5", { exact: true }).waitFor();
+  assert.equal(await history.locator("tbody tr").count(), 2);
+  const downloading = p.waitForEvent("download");
+  await click("Скачать CSV");
+  const csv = await readFile(await (await downloading).path(), "utf8");
+  assert.match(csv, /52.5;8;1-2;65.5/);
+  assert.match(csv, /52[.]5;6;1-2;62[.]2/);
+  await click("Закрыть");
   await click("Главная");
   const visit = p.locator(".days .visited");
   await visit.waitFor();
@@ -176,6 +195,8 @@ try {
     }
     if (req.headers().authorization !== "Bearer " + token)
       return route.fulfill({ status: 403 });
+    if (path === "/api/workouts/exercises/1/history")
+      return send([{workoutId: 2, date: "2026-12-25", exerciseOrder: 1, setOrder: 1, weight: 80, reps: 1, rir: null}]);
     if (path === "/api/workouts/2" && req.method() === "GET")
       return send(workout);
     if (path === "/api/workouts" && req.method() === "GET") {
@@ -364,6 +385,10 @@ try {
   assert.equal(await field("rir 4").inputValue(), "");
   await fit();
   await p.screenshot({ path: "dist/previous.png" });
+  await click("История · Bench press");
+  await history.getByText("1ПМ, кг").waitFor();
+  assert.equal(await history.locator("tbody b").textContent(), "80");
+  await click("Закрыть");
   await field("Дата").fill("2026-12-24");
   await p.locator(".previous").waitFor({ state: "detached" });
   await click("Профиль");

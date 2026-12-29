@@ -93,6 +93,24 @@ public class WorkoutServiceTest extends PostgresIntegrationTest {
         user.setRole(Role.USER);
         userRepository.save(user);
     }
+    @Test
+    void exerciseHistoryFiltersByOwnerAndExerciseAndOrdersSets() {
+        var request = createWorkoutRequest();
+        request.setDate(LocalDate.of(2026, 12, 12));
+        var latest = workoutService.createWorkout(request, user.getId());
+        request.setDate(LocalDate.of(2026, 12, 10));
+        workoutService.createWorkout(request, user.getId());
+
+        var history = workoutService.exerciseHistory(user.getId(), exercise1.getId());
+        assertEquals(4, history.size());
+        assertEquals(latest.getId(), history.get(0).workoutId());
+        assertEquals(120.0, history.get(0).weight().doubleValue());
+        assertEquals("1", history.get(1).rir());
+        assertEquals(LocalDate.of(2026, 12, 10), history.get(2).date());
+        assertTrue(workoutService.exerciseHistory(-1L, exercise1.getId()).isEmpty());
+        assertThrows(ExerciseNotFoundException.class, () -> workoutService.exerciseHistory(user.getId(), -1L));
+    }
+
     private CreateWorkoutRequest createWorkoutRequest() {
 
         CreateExerciseSetRequest exerciseSetRequest1 = createExerciseSetRequest(120.0, 5, "2-3");

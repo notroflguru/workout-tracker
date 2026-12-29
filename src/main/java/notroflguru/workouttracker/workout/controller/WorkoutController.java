@@ -1,5 +1,6 @@
 package notroflguru.workouttracker.workout.controller;
 
+import notroflguru.workouttracker.workout.dto.response.ExerciseHistorySet;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.ExampleObject;
@@ -31,6 +32,15 @@ public class WorkoutController {
 
     public WorkoutController(WorkoutService workoutService) {
         this.service = workoutService;
+    }
+
+    @GetMapping("/exercises/{exerciseId}/history")
+    @Operation(summary = "История подходов текущего пользователя по упражнению")
+    public List<ExerciseHistorySet> exerciseHistory(
+            @PathVariable Long exerciseId,
+            @AuthenticationPrincipal SecurityUser userDetails
+    ) {
+        return service.exerciseHistory(userDetails.getUser().getId(), exerciseId);
     }
 
     @PostMapping()

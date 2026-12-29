@@ -1,5 +1,6 @@
 package notroflguru.workouttracker.workout.controller;
 
+import notroflguru.workouttracker.workout.dto.response.ExerciseHistorySet;
 import notroflguru.workouttracker.user.model.Role;
 import notroflguru.workouttracker.user.model.User;
 import notroflguru.workouttracker.user.security.JwtAuthenticationFilter;
@@ -145,6 +146,21 @@ public class WorkoutControllerTest {
             user.setRole(Role.USER);
             return new SecurityUser(user);
         }
+    }
+
+    @Test
+    void exerciseHistoryUsesAuthenticatedUser() throws Exception {
+        when(workoutService.exerciseHistory(1L, 3L)).thenReturn(List.of(
+                new ExerciseHistorySet(4L, LocalDate.of(2026, 12, 1), 2, 1,
+                        new BigDecimal("92.5"), 6, "1-2")));
+        mockMvc.perform(get("/api/workouts/exercises/3/history")
+                        .with(authentication(authentication)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].workoutId").value(4))
+                .andExpect(jsonPath("$[0].date").value("2026-12-01"))
+                .andExpect(jsonPath("$[0].weight").value(92.5))
+                .andExpect(jsonPath("$[0].reps").value(6))
+                .andExpect(jsonPath("$[0].rir").value("1-2"));
     }
 
     @Test

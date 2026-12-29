@@ -45,6 +45,8 @@ import {
   type Summary,
   type Workout,
 } from "./model";
+import { ExerciseHistory } from "./ExerciseHistory";
+import { oneRepMax } from "./oneRepMax";
 import seed from "./seed.json";
 import { ExerciseIcon } from "./ExerciseIcon";
 import { Attendance } from "./Attendance";
@@ -298,7 +300,12 @@ function Tracker({
         if (!session) result = await local.finish(d);
         else if (!d.id)
           result = await api<Workout>("workouts", session, "POST", body);
-        else if (d.originalItems === JSON.stringify(d.items))
+        else if (
+          d.originalItems ===
+          JSON.stringify(d.items, (key, value) =>
+            key === "done" ? undefined : value,
+          )
+        )
           result = await api<Workout>("workouts/" + d.id, session, "PATCH", {
             date: d.date,
             notes: d.notes,
@@ -349,6 +356,7 @@ function Tracker({
             <Plus />
             Добавить в тренировку
           </button>
+          <ExerciseHistory id={info.id} session={session} fail={fail} />
         </>,
       );
     });
@@ -721,6 +729,14 @@ function Tracker({
         )}
         {page === 4 && draft && (
           <Editor
+            inspect={(item) =>
+              inspect(
+                catalog.find((e) => e.id === item.id) ?? {
+                  ...item,
+                  muscleList: [],
+                },
+              )
+            }
             d={draft}
             records={sorted}
             session={session}
@@ -899,6 +915,7 @@ function Catalog({
 }
 
 function Editor({
+  inspect,
   d,
   records,
   session,
@@ -910,6 +927,7 @@ function Editor({
   pick,
   discard,
 }: {
+  inspect: (item: Draft["items"][number]) => void;
   d: Draft;
   records: Summary[];
   session: Session | null;
@@ -956,9 +974,16 @@ function Editor({
       {d.items.map((item, i) => (
         <section className="panel" key={i}>
           <div className="between">
-            <h2 className="exercise-title">
-              <ExerciseIcon name={item.name} />
-              {item.name}
+            <h2>
+              <button
+                className="exercise-title"
+                onClick={() => inspect(item)}
+                aria-label={"История · " + item.name}
+              >
+                <ExerciseIcon name={item.name} />
+                {item.name}
+                <History />
+              </button>
             </h2>
             <div className="arrows">
               {[-1, 1].map((n) => (
@@ -1016,40 +1041,62 @@ function Editor({
             <span>Повторы</span>
             <span>RIR</span>
           </div>
-          {item.sets.map((s, j) => (
-            <div className="set" key={j}>
-              <b>{j + 1}</b>
-              {(["weight", "reps", "rir"] as const).map((f) => (
-                <input
-                  key={f}
-                  aria-label={f + " " + (j + 1)}
-                  inputMode={
-                    f === "weight"
-                      ? "decimal"
-                      : f === "reps"
-                        ? "numeric"
-                        : "text"
-                  }
-                  placeholder={f === "reps" ? "0" : "—"}
-                  value={s[f]}
-                  onChange={(e) =>
-                    items((a) => (a[i].sets[j][f] = e.target.value))
-                  }
-                />
-              ))}
-              <button
-                aria-label="Удалить подход"
-                disabled={item.sets.length === 1}
-                onClick={() => items((a) => a[i].sets.splice(j, 1))}
-              >
-                <X />
-              </button>
-            </div>
-          ))}
+          {item.sets.map((s, j) => {
+            const estimate = oneRepMax(
+              item.id,
+              Number(s.weight.replace(",", ".")),
+              Number(s.reps),
+            );
+            return (
+              <div className={s.done ? "set done" : "set"} key={j}>
+                <b>{j + 1}</b>
+                {(["weight", "reps", "rir"] as const).map((f) => (
+                  <input
+                    key={f}
+                    aria-label={f + " " + (j + 1)}
+                    inputMode={
+                      f === "weight"
+                        ? "decimal"
+                        : f === "reps"
+                          ? "numeric"
+                          : "text"
+                    }
+                    placeholder={f === "reps" ? "0" : "—"}
+                    value={s[f]}
+                    onChange={(e) =>
+                      items((a) => (a[i].sets[j][f] = e.target.value))
+                    }
+                  />
+                ))}
+                <label className="set-check">
+                  <input
+                    type="checkbox"
+                    checked={!!s.done}
+                    aria-label={"Подход " + (j + 1) + " выполнен"}
+                    onChange={(e) =>
+                      items((a) => (a[i].sets[j].done = e.target.checked))
+                    }
+                  />
+                </label>
+                <button
+                  aria-label="Удалить подход"
+                  disabled={item.sets.length === 1}
+                  onClick={() => items((a) => a[i].sets.splice(j, 1))}
+                >
+                  <X />
+                </button>
+                {estimate !== null && (
+                  <small className="set-estimate">1ПМ ≈ {estimate} кг</small>
+                )}
+              </div>
+            );
+          })}
           <button
             className="link"
             onClick={() =>
-              items((a) => a[i].sets.push({ ...item.sets.at(-1)! }))
+              items((a) =>
+                a[i].sets.push({ ...item.sets.at(-1)!, done: false }),
+              )
             }
           >
             <Plus />
