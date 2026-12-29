@@ -14,12 +14,14 @@ import notroflguru.workouttracker.workout.dto.request.CreateWorkoutRequest;
 import notroflguru.workouttracker.workout.dto.request.PatchWorkoutRequest;
 import notroflguru.workouttracker.workout.dto.response.ShortWorkoutResponse;
 import notroflguru.workouttracker.workout.dto.response.WorkoutResponse;
+import notroflguru.workouttracker.workout.exception.InvalidWorkoutDateRangeException;
 import notroflguru.workouttracker.workout.exception.WorkoutNotFoundException;
 import notroflguru.workouttracker.workout.model.Workout;
 import notroflguru.workouttracker.workout.model.WorkoutExercise;
 import notroflguru.workouttracker.workout.repository.WorkoutRepository;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -160,10 +162,12 @@ public class WorkoutService {
         workoutRepository.deleteByIdAndUser_Id(id, userId);
     }
 
-    public List<ShortWorkoutResponse> findAll(Long userId) {
-        List<Workout> workoutList = workoutRepository.findAllByUser_Id(userId);
+    public List<ShortWorkoutResponse> findAll(Long userId, LocalDate from, LocalDate to) {
 
-        return mapper.toShortResponseList(workoutList);
+        if (from != null && to != null && from.isAfter(to)) {
+            throw new InvalidWorkoutDateRangeException();
+        }
+        return mapper.toShortResponseList(workoutRepository.findByUserAndDateRange(userId, from, to));
     }
 
     @Transactional

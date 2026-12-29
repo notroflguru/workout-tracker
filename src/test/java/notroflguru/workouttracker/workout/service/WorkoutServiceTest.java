@@ -17,6 +17,7 @@ import notroflguru.workouttracker.workout.dto.response.ExerciseSetResponse;
 import notroflguru.workouttracker.workout.dto.response.ShortWorkoutResponse;
 import notroflguru.workouttracker.workout.dto.response.WorkoutExerciseResponse;
 import notroflguru.workouttracker.workout.dto.response.WorkoutResponse;
+import notroflguru.workouttracker.workout.exception.InvalidWorkoutDateRangeException;
 import notroflguru.workouttracker.workout.exception.WorkoutNotFoundException;
 import notroflguru.workouttracker.workout.repository.ExerciseSetRepository;
 import notroflguru.workouttracker.workout.repository.WorkoutExerciseRepository;
@@ -474,6 +475,32 @@ public class WorkoutServiceTest extends PostgresIntegrationTest {
     }
 
     @Test
+    void findAll_FiltersByInclusiveDatesAndOwner() {
+        LocalDate early = LocalDate.of(1969, 12, 31);
+        LocalDate middle = LocalDate.of(2026, 11, 2);
+        LocalDate late = LocalDate.of(2101, 1, 1);
+        for (LocalDate date : List.of(early, middle, late)) {
+            CreateWorkoutRequest request = createWorkoutRequest();
+            request.setDate(date);
+            workoutService.createWorkout(request, user.getId());
+        }
+
+        assertEquals(List.of(early, middle, late), dates(null, null));
+        assertEquals(List.of(middle, late), dates(middle, null));
+        assertEquals(List.of(early, middle), dates(null, middle));
+        assertEquals(List.of(early, middle), dates(early, middle));
+        assertEquals(List.of(middle), dates(middle, middle));
+        assertTrue(dates(middle.plusDays(1), late.minusDays(1)).isEmpty());
+        assertTrue(workoutService.findAll(-1L, early, late).isEmpty());
+        assertThrows(InvalidWorkoutDateRangeException.class, () -> dates(late, early));
+    }
+
+    private List<LocalDate> dates(LocalDate from, LocalDate to) {
+        return workoutService.findAll(user.getId(), from, to).stream()
+                .map(ShortWorkoutResponse::getDate).toList();
+    }
+
+    @Test
     @DisplayName("Should return all workouts as short responses")
     void findAll_ReturnsShortWorkoutResponses() {
         WorkoutResponse first =
@@ -486,7 +513,7 @@ public class WorkoutServiceTest extends PostgresIntegrationTest {
         WorkoutResponse second =
                 workoutService.createWorkout(secondRequest, user.getId());
 
-        List<ShortWorkoutResponse> workouts = workoutService.findAll(user.getId());
+        List<ShortWorkoutResponse> workouts = workoutService.findAll(user.getId(), null, null);
 
         assertEquals(2, workouts.size());
         assertEquals(first.getId(), workouts.get(0).getId());

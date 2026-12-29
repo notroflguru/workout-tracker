@@ -47,6 +47,7 @@ import {
 } from "./model";
 import seed from "./seed.json";
 import { ExerciseIcon } from "./ExerciseIcon";
+import { Attendance } from "./Attendance";
 import { Journal, Previous } from "./Journal";
 import { Account, Auth } from "./account";
 import "@fontsource-variable/manrope";
@@ -108,7 +109,18 @@ function Tracker({
   const [online, connect] = useState(navigator.onLine),
     [refresh, reload] = useState(0),
     [loading, load] = useState(true);
-  const [filter, filterBy] = useState("");
+  const calendarKey = "weekdaysOnly:" + owner;
+  const [weekdaysOnly, setWeekdaysOnly] = useState(
+    () => localStorage.getItem(calendarKey) === "true",
+  );
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
+  const invalidRange = !!(from && to && from > to);
+  const filter = new URLSearchParams({
+    ...(from && { from }),
+    ...(to && { to }),
+  }).toString();
+  const [matches, setMatches] = useState<{ query: string; rows: Summary[] }>();
   const saving = useRef(0);
   const writing = useRef(Promise.resolve());
   function fail(e: unknown) {
@@ -143,7 +155,8 @@ function Tracker({
     open(null);
     show(null);
     warn("");
-    filterBy("");
+    setFrom("");
+    setTo("");
     window.scrollTo(0, 0);
   }
   function change(d: Draft | null) {
@@ -224,11 +237,36 @@ function Tracker({
       return () => clearTimeout(t);
     }
   }, [notice]);
-  const sorted = useMemo(
-    () =>
-      [...history].sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id),
-    [history],
-  );
+  useEffect(() => {
+    setMatches(undefined);
+    if (!session || !online || !filter || invalidRange) return;
+    let active = true;
+    const timer = setTimeout(() => {
+      api<Summary[]>("workouts?" + filter, session)
+        .then((rows) => {
+          if (!active) return;
+          // Keep the journal's cached details when a summary hasn't changed.
+          const known = new Map(history.map((w) => [w.id, w]));
+          setMatches({
+            query: filter,
+            rows: rows
+              .map((w) => {
+                const cached = known.get(w.id);
+                return cached?.date === w.date ? cached : w;
+              })
+              .sort(newestFirst),
+          });
+        })
+        .catch((e) => {
+          if (active) fail(e);
+        });
+    }, 250);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [session, online, filter, invalidRange, refresh, history]);
+  const sorted = useMemo(() => [...history].sort(newestFirst), [history]);
   function start(e?: Exercise) {
     const d = draft ?? { date: day(), items: [], notes: "" };
     if (e)
@@ -355,7 +393,7 @@ function Tracker({
           : session && !online
             ? "История доступна онлайн"
             : filter
-              ? "В этот день нет записей"
+              ? "За этот период нет тренировок"
               : "Здесь пока пусто"}
       </b>
       {!loading && !filter && (
@@ -363,7 +401,12 @@ function Tracker({
       )}
     </div>
   );
-  const last = filter ? sorted.filter((w) => w.date === filter) : sorted;
+  const last =
+    matches?.query === filter
+      ? matches.rows
+      : sorted.filter(
+          (w) => (!from || w.date >= from) && (!to || w.date <= to),
+        );
   const nav = (
     <nav>
       {tabs.map(([name, Icon], i) => (
@@ -475,6 +518,21 @@ function Tracker({
                 <ArrowRight />
               </button>
             </div>
+            {loading && !history.length ? (
+              <small>Загрузка календаря…</small>
+            ) : session && !history.length && (!online || error) ? (
+              <small>Календарь недоступен</small>
+            ) : (
+              <Attendance
+                records={history}
+                weekdaysOnly={weekdaysOnly}
+                select={(date) => {
+                  navigate(1);
+                  setFrom(date);
+                  setTo(date);
+                }}
+              />
+            )}
             <div className="pass">
               <span>Абонемент</span>
               <span>—</span>
@@ -488,21 +546,39 @@ function Tracker({
               <button
                 className="link"
                 onClick={() => {
-                  filterBy("");
-                  reload(refresh + 1);
+                  setFrom("");
+                  setTo("");
+                  if (!filter) reload(refresh + 1);
                 }}
               >
                 {filter ? "Сбросить" : "Обновить"}
               </button>
             </div>
-            <input
-              className="date"
-              aria-label="Дата тренировки"
-              type="date"
-              value={filter}
-              onChange={(e) => filterBy(e.target.value)}
-            />
-            {last.length ? (
+            <div className="period">
+              <label>
+                С
+                <input
+                  type="date"
+                  aria-label="Дата начала"
+                  value={from}
+                  onChange={(e) => setFrom(e.target.value)}
+                />
+              </label>
+              <label>
+                По
+                <input
+                  type="date"
+                  aria-label="Дата окончания"
+                  value={to}
+                  onChange={(e) => setTo(e.target.value)}
+                />
+              </label>
+            </div>
+            {invalidRange ? (
+              <p role="alert" className="alert">
+                Дата начала позже даты окончания
+              </p>
+            ) : last.length ? (
               <Journal
                 key={filter + ":" + refresh}
                 session={session}
@@ -607,6 +683,23 @@ function Tracker({
         {page === 3 && (
           <div className="narrow">
             <h1>Профиль</h1>
+            <section className="panel">
+              <h2>Календарь на главной</h2>
+              <div className="week-options">
+                {[false, true].map((short) => (
+                  <button
+                    key={String(short)}
+                    aria-pressed={weekdaysOnly === short}
+                    onClick={() => {
+                      localStorage.setItem(calendarKey, String(short));
+                      setWeekdaysOnly(short);
+                    }}
+                  >
+                    {short ? "Пн–Пт" : "Пн–Вс"}
+                  </button>
+                ))}
+              </div>
+            </section>
             {session ? (
               <Account
                 session={session}
@@ -686,6 +779,10 @@ function Tracker({
     </>
   );
 }
+function newestFirst(a: Summary, b: Summary) {
+  return b.date.localeCompare(a.date) || b.id - a.id;
+}
+
 function Dialog({
   close,
   children,

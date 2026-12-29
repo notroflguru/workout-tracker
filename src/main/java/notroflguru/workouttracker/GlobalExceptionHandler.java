@@ -9,6 +9,7 @@ import notroflguru.workouttracker.exercise.exception.ExerciseNotFoundException;
 import notroflguru.workouttracker.user.exception.InvalidPasswordException;
 import notroflguru.workouttracker.user.exception.UserAlreadyExistsException;
 import notroflguru.workouttracker.user.exception.UserNotFoundException;
+import notroflguru.workouttracker.workout.exception.InvalidWorkoutDateRangeException;
 import notroflguru.workouttracker.workout.exception.WorkoutNotFoundException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
@@ -22,6 +23,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.Map;
@@ -191,9 +193,19 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(errorResponse);
     }
 
+    @ExceptionHandler(InvalidWorkoutDateRangeException.class)
+    public ResponseEntity<ErrorResponse> handleInvalidWorkoutDateRange(InvalidWorkoutDateRangeException exception) {
+        return ResponseEntity.badRequest().body(
+                new ErrorResponse("INVALID_DATE_RANGE", exception.getMessage(), LocalDateTime.now()));
+    }
+
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     public ResponseEntity<ErrorResponse> handleMethodArgumentTypeMismatchException(MethodArgumentTypeMismatchException exception) {
 
+        if (LocalDate.class.equals(exception.getRequiredType())) {
+            return ResponseEntity.badRequest().body(new ErrorResponse("INVALID_DATE",
+                    "Параметр " + exception.getName() + " должен быть датой в формате ГГГГ-ММ-ДД.", LocalDateTime.now()));
+        }
         log.warn("Could not resolve id: {}", exception.getMessage());
 
         ErrorResponse errorResponse = new ErrorResponse("WRONG_ID", "Could not resolve id", LocalDateTime.now());

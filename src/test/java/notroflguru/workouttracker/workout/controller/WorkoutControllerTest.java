@@ -11,6 +11,7 @@ import notroflguru.workouttracker.workout.dto.response.ExerciseSetResponse;
 import notroflguru.workouttracker.workout.dto.response.ShortWorkoutResponse;
 import notroflguru.workouttracker.workout.dto.response.WorkoutExerciseResponse;
 import notroflguru.workouttracker.workout.dto.response.WorkoutResponse;
+import notroflguru.workouttracker.workout.exception.InvalidWorkoutDateRangeException;
 import notroflguru.workouttracker.workout.exception.WorkoutNotFoundException;
 import notroflguru.workouttracker.workout.service.WorkoutService;
 import org.junit.jupiter.api.AfterEach;
@@ -739,7 +740,7 @@ public class WorkoutControllerTest {
         second.setId(2L);
         second.setDate(LocalDate.of(2026, 11, 2));
 
-        when(workoutService.findAll(anyLong()))
+        when(workoutService.findAll(1L, null, null))
                 .thenReturn(List.of(first, second));
 
         mockMvc.perform(get("/api/workouts")
@@ -753,6 +754,36 @@ public class WorkoutControllerTest {
                 .andExpect(jsonPath("$[0].date").value("2026-10-22"))
                 .andExpect(jsonPath("$[1].id").value(2))
                 .andExpect(jsonPath("$[1].date").value("2026-11-02"));
+    }
+
+    @Test
+    void findAll_BindsOptionalDates() throws Exception {
+        LocalDate day = LocalDate.of(2026, 11, 2);
+        mockMvc.perform(get("/api/workouts").param("from", day.toString())
+                        .with(authentication(authentication)))
+                .andExpect(status().isOk());
+        verify(workoutService).findAll(1L, day, null);
+        mockMvc.perform(get("/api/workouts").param("to", day.toString())
+                        .with(authentication(authentication)))
+                .andExpect(status().isOk());
+        verify(workoutService).findAll(1L, null, day);
+    }
+
+    @Test
+    void findAll_RejectsInvalidDates() throws Exception {
+        mockMvc.perform(get("/api/workouts").param("from", "2026-02-30")
+                        .with(authentication(authentication)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_DATE"));
+        verifyNoInteractions(workoutService);
+
+        LocalDate day = LocalDate.of(2026, 11, 2);
+        when(workoutService.findAll(1L, day, day.minusDays(1)))
+                .thenThrow(new InvalidWorkoutDateRangeException());
+        mockMvc.perform(get("/api/workouts").param("from", "2026-11-02").param("to", "2026-11-01")
+                        .with(authentication(authentication)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_DATE_RANGE"));
     }
 
     @Test

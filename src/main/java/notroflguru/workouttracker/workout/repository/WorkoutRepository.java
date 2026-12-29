@@ -1,17 +1,27 @@
 package notroflguru.workouttracker.workout.repository;
 
 import notroflguru.workouttracker.workout.model.Workout;
-import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
 public interface WorkoutRepository extends JpaRepository<Workout, Long> {
 
-    List<Workout> findAllByUser_Id(Long userId);
+    @Query("""
+            select w from Workout w
+            where w.user.id = :userId
+              and w.date >= coalesce(:fromDate, w.date)
+              and w.date <= coalesce(:toDate, w.date)
+            order by w.id
+            """)
+    List<Workout> findByUserAndDateRange(@Param("userId") Long userId,
+                                         @Param("fromDate") LocalDate from,
+                                         @Param("toDate") LocalDate to);
+
     Optional<Workout> findWithExercisesByIdAndUser_Id(Long workoutId, Long userId);
     boolean existsByIdAndUser_Id(Long workoutId, Long userId);
     void deleteByIdAndUser_Id(Long workoutId, Long userId);

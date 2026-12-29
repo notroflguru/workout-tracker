@@ -35,6 +35,24 @@ try {
   const url = "http://127.0.0.1:4189";
   await p.goto(url);
   await p.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+  const cells = p.locator(".days button");
+  await cells.nth(27).waitFor();
+  assert.equal(await cells.count(), 28);
+  const monday = await cells.first().getAttribute("data-date");
+  assert.equal(new Date(monday + "T12:00").getDay(), 1);
+  await click("Предыдущие 4 недели");
+  assert.notEqual(await cells.first().getAttribute("data-date"), monday);
+  await click("Следующие 4 недели");
+  assert.equal(await cells.first().getAttribute("data-date"), monday);
+  await click("Профиль");
+  await click("Пн–Пт");
+  await p.reload();
+  await cells.nth(19).waitFor();
+  assert.equal(await cells.count(), 20);
+  assert.equal(new Date(await cells.last().getAttribute("data-date") + "T12:00").getDay(), 5);
+  await click("Профиль");
+  await click("Пн–Вс");
+  await click("Главная");
   for (const width of [320, 360, 393, 768, 820, 1280, 360]) {
     await p.setViewportSize({ width, height: 780 });
     await fit();
@@ -68,7 +86,18 @@ try {
   assert.equal(await field("reps 2").inputValue(), "6");
   await click("Завершить тренировку");
   await p.locator(".details p").filter({ hasText: /52.5 кг × 6/ }).waitFor();
-  await p.locator("nav").getByText("История").click();
+  await click("Главная");
+  const visit = p.locator(".days .visited");
+  await visit.waitFor();
+  const visitedDate = await visit.getAttribute("data-date");
+  await visit.click();
+  assert.equal(await field("Дата начала").inputValue(), visitedDate);
+  assert.equal(await field("Дата окончания").inputValue(), visitedDate);
+  await field("Дата окончания").fill("2000-01-01");
+  await p.getByText("Дата начала позже даты окончания").waitFor();
+  await field("Дата начала").fill("");
+  await p.getByText("За этот период нет тренировок").waitFor();
+  await click("Сбросить");
   await p.locator(".line .set-group").filter({ hasText: "52.5 кг 1x8 1x6" }).waitFor();
   assert.equal(await p.getByText(/RIR/).count(), 0);
   await click("Новая тренировка");
@@ -143,8 +172,13 @@ try {
       return route.fulfill({ status: 403 });
     if (path === "/api/workouts/2" && req.method() === "GET")
       return send(workout);
-    if (path === "/api/workouts" && req.method() === "GET")
-      return send(workout ? [{ id: 2, date: workout.date }] : []);
+    if (path === "/api/workouts" && req.method() === "GET") {
+      const params = new URL(req.url()).searchParams;
+      const from = params.get("from"), to = params.get("to");
+      if (!workout || (from && workout.date < from) || (to && workout.date > to))
+        return send([]);
+      return send([{ id: 2, date: workout.date }]);
+    }
     if (path === "/api/workouts" && req.method() === "POST") {
       posts++;
       if (posts === 1) {
@@ -208,14 +242,15 @@ try {
       assert.equal(await dialog.getByText(/Пароль от 8/).count(), 1);
       assert.equal(await field("Пароль").getAttribute("aria-invalid"), "true");
     }
-    await field("Пароль").fill("DemoPass7!");
+    const testPassword = "Aa1!" + crypto.randomUUID().replaceAll("-", "");
+    await field("Пароль").fill(testPassword);
     assert.equal(await field("Пароль").getAttribute("type"), "password");
     await click("Показать пароль");
     assert.equal(await field("Пароль").getAttribute("type"), "text");
-    assert.equal(await field("Пароль").inputValue(), "DemoPass7!");
+    assert.equal(await field("Пароль").inputValue(), testPassword);
     await click("Скрыть пароль");
     assert.equal(await field("Пароль").getAttribute("type"), "password");
-    assert.equal(await field("Пароль").inputValue(), "DemoPass7!");
+    assert.equal(await field("Пароль").inputValue(), testPassword);
     assert.equal(await dialog.locator(".password-error").count(), 0);
     await dialog.locator("button.primary").click();
     await dialog.waitFor({ state: "hidden" });
@@ -287,6 +322,15 @@ try {
   await p.reload();
   await click("История");
   await p.locator(".entry strong").filter({ hasText: "пятница" }).waitFor();
+  await field("Дата начала").fill("2026-12-25");
+  const filtered = p.waitForResponse("**/api/workouts?from=2026-12-25&to=2026-12-25");
+  await field("Дата окончания").fill("2026-12-25");
+  await filtered;
+  await p.locator(".entry").waitFor();
+  await field("Дата начала").fill("");
+  await field("Дата окончания").fill("2026-12-24");
+  await p.getByText("За этот период нет тренировок").waitFor();
+  await click("Сбросить");
   await p.locator(".entry .set-group").first().waitFor();
   assert.deepEqual(
     (await p.locator(".entry .set-group").allTextContents()).map(s => s.trim()),

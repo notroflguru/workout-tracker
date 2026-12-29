@@ -16,8 +16,10 @@ import notroflguru.workouttracker.workout.service.WorkoutService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
 import java.util.List;
 
 @RestController
@@ -336,8 +338,10 @@ public class WorkoutController {
 
     @GetMapping()
     @Operation(
-            summary = "Поиск всех тренировок",
+            summary = "Поиск тренировок за период",
+            description = "Границы from и to задаются в формате ГГГГ-ММ-ДД, включаются в период и могут быть опущены.",
             responses = {
+                    @ApiResponse(responseCode = "400", description = "Неверная дата или начало периода позже окончания"),
                     @ApiResponse(
                             responseCode = "200",
                             description = "Тренировки успешно найдены",
@@ -383,11 +387,13 @@ public class WorkoutController {
             }
     )
     public ResponseEntity<List<ShortWorkoutResponse>> findAll(
-            @AuthenticationPrincipal SecurityUser userDetails
-            ) {
+            @AuthenticationPrincipal SecurityUser userDetails,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to
+    ) {
         Long userId = userDetails.getUser().getId();
 
-        return ResponseEntity.ok(service.findAll(userId));
+        return ResponseEntity.ok(service.findAll(userId, from, to));
     }
 
     @PutMapping("/{id}")
