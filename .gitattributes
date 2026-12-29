@@ -1,2 +1,5 @@
 /mvnw text eol=lf
 *.cmd text eol=crlf
+deploy/*.py text eol=lf
+deploy/*.service text eol=lf
+deploy/*.timer text eol=lf

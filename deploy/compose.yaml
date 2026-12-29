@@ -38,7 +38,7 @@ services:
       INITIAL_ADMIN_EMAIL: ${INITIAL_ADMIN_EMAIL:?}
       INITIAL_ADMIN_PASSWORD: ${INITIAL_ADMIN_PASSWORD:?}
     volumes:
-      - ./app.jar:/srv/app.jar:ro
+      - ./current/app.jar:/srv/app.jar:ro
     depends_on:
       postgres:
         condition: service_healthy
@@ -52,7 +52,7 @@ services:
       - "443:443"
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
-      - ./dist:/srv:ro
+      - ./current/dist:/srv:ro
       - certificates:/data
     depends_on:
       - app

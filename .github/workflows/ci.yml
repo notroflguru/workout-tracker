@@ -27,3 +27,78 @@ jobs:
         env:
           SPRING_PROFILES_ACTIVE: test
         run: sh ./mvnw --batch-mode --no-transfer-progress verify
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Build and test the web client
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+          cp -r dist ../dist
+          npm test
+
+      - name: Test release management
+        run: python3 -m unittest discover -s deploy
+
+      - name: Package tested application without server configuration
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          cp target/workout-tracker-*.jar app.jar
+          echo "$GITHUB_SHA" > dist/version.txt
+          tar -czf workout.tar.gz app.jar dist
+
+      - uses: actions/upload-artifact@v7
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        with:
+          name: workout
+          path: workout.tar.gz
+          retention-days: 2
+          compression-level: 0
+
+  deploy:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    permissions:
+      contents: write
+    concurrency: workout-production
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: workout
+      - name: Publish release and verify the live revision
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          is_current() {
+            local head
+            head=$(gh api "repos/$GH_REPO/commits/main" --jq .sha) || exit 1
+            [[ "$head" == "$GITHUB_SHA" ]]
+          }
+          is_current || exit 0
+          tag="workout-$GITHUB_SHA"
+          if ! gh release view "$tag" >/dev/null 2>&1; then
+            gh release create "$tag" workout.tar.gz --target "$GITHUB_SHA" \
+              --prerelease --latest=false --title "Workout ${GITHUB_SHA:0:8}" \
+              --notes "Tested build of $GITHUB_SHA"
+          fi
+          site=https://workout.roflguru.ru
+          for attempt in {1..48}; do
+            is_current || exit 0
+            if [[ "$(curl -fsS --max-time 6 "$site/version.txt" || true)" == "$GITHUB_SHA" ]] &&
+               curl -fsS --max-time 6 "$site/api/exercises" -o /dev/null; then
+              echo "Live: $site ($GITHUB_SHA)"
+              exit 0
+            fi
+            sleep 15
+          done
+          echo "::error::VPS did not confirm the release. Check workout-update.service."
+          exit 1

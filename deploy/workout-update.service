@@ -1,0 +1,12 @@
+[Unit]
+Description=Install verified Workout Tracker main release
+After=network-online.target docker.service
+Wants=network-online.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/workout
+ExecStart=/usr/local/sbin/workout-deploy update
+TimeoutStartSec=20min
+UMask=0077
