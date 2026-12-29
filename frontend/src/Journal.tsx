@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent, useState } from "react";
 import { ChevronRight, Copy } from "lucide-react";
+import { ExerciseIcon } from "./ExerciseIcon";
 import { api, pretty, type Workout, type Summary, type Session } from "./model";
 
 type Sets =
@@ -192,7 +193,10 @@ function Entry({
       {w ? (
         w.workoutExerciseResponseList.map((e) => (
           <span className="line" key={e.id}>
-            <span>{e.exerciseName}</span>
+            <span>
+              <ExerciseIcon name={e.exerciseName} />
+              {e.exerciseName}
+            </span>
             <SetSummary sets={e.exerciseSetResponseList} />
           </span>
         ))

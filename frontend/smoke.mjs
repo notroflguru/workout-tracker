@@ -43,6 +43,13 @@ try {
   }
   await click("Начать тренировку");
   await click("Добавить упражнение");
+  const icons = p.locator("dialog .row .exercise-icon:not(.initial)");
+  await icons.first().waitFor();
+  const positions = await icons.evaluateAll((items) =>
+    items.map((item) => getComputedStyle(item).backgroundPosition),
+  );
+  assert.equal(new Set(positions).size, 12);
+  await fit();
   await p.locator("dialog .row").first().click();
   await field("weight 1").fill("52,5");
   await field("reps 1").fill("8");
