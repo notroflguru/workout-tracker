@@ -69,12 +69,17 @@ export const day = (d = new Date()) =>
     String(d.getMonth() + 1).padStart(2, "0"),
     String(d.getDate()).padStart(2, "0"),
   ].join("-");
-export const pretty = (s: string) =>
-  new Date(s + "T12:00").toLocaleDateString("ru", {
+export const weekday = (s: string) =>
+  s ? new Date(s + "T12:00").toLocaleDateString("ru", { weekday: "long" }) : "";
+export function pretty(s: string) {
+  if (!s) return "Без даты";
+  const date = new Date(s + "T12:00").toLocaleDateString("ru", {
     day: "numeric",
     month: "long",
     year: "numeric",
   });
+  return date + " · " + weekday(s);
+}
 export function edit(w: Workout): Draft {
   return {
     id: w.id,

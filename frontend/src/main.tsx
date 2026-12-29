@@ -38,6 +38,7 @@ import {
   muscles,
   payload,
   pretty,
+  weekday,
   type Draft,
   type Exercise,
   type Session,
@@ -453,7 +454,7 @@ function Tracker({
                 <span>
                   {pretty(day()).split(" ")[1]}
                   <small>
-                    {new Date().toLocaleDateString("ru", { weekday: "long" })}
+                    {weekday(day())}
                   </small>
                 </span>
               </h1>
@@ -529,7 +530,9 @@ function Tracker({
                   <h2>{e.exerciseName}</h2>
                   {e.exerciseSetResponseList.map((s) => (
                     <p key={s.id}>
-                      {s.orderNumber}. {s.weight ? s.weight + " кг × " : ""}
+                      {s.orderNumber}. {s.weight !== null && (
+                        <><b className="load">{s.weight} кг</b> × </>
+                      )}
                       {s.reps} повт. {s.rir && " · RIR " + s.rir}
                     </p>
                   ))}
@@ -830,12 +833,15 @@ function Editor({
         </button>
       </div>
       <div className="between">
-        <input
-          aria-label="Дата"
-          type="date"
-          value={d.date}
-          onChange={(e) => update({ ...d, date: e.target.value })}
-        />
+        <div>
+          <input
+            aria-label="Дата"
+            type="date"
+            value={d.date}
+            onChange={(e) => update({ ...d, date: e.target.value })}
+          />
+          <small>{weekday(d.date)}</small>
+        </div>
         <small role="status">{saved}</small>
       </div>
       {d.uncertain && (

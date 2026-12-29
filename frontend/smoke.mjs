@@ -57,14 +57,14 @@ try {
   await click("Продолжить");
   assert.equal(await field("reps 2").inputValue(), "6");
   await click("Завершить тренировку");
-  await p.getByText(/52.5 кг × 6/).waitFor();
+  await p.locator(".details p").filter({ hasText: /52.5 кг × 6/ }).waitFor();
   await p.locator("nav").getByText("История").click();
-  await p.getByText("52.5 x8 x6").waitFor();
+  await p.locator(".line .set-group").filter({ hasText: "52.5 кг 1x8 1x6" }).waitFor();
   assert.equal(await p.getByText(/RIR/).count(), 0);
   await click("Новая тренировка");
   await click("Добавить упражнение");
   await p.locator("dialog .row").first().click();
-  await p.getByText("52.5 кг x8 x6").waitFor();
+  await p.locator(".previous .set-group").filter({ hasText: "52.5 кг 1x8 1x6" }).waitFor();
   assert.equal(await field("reps 1").inputValue(), "");
   const copy = p.getByRole("button", { name: /Скопировать подходы/ });
   await copy.click();
@@ -242,6 +242,8 @@ try {
       ["Bench press", 80, [5, 5, 5, 5]],
       ["Chest fly", 55, [9, 9, 8]],
       ["Hammer curl", 16, [9, 8, 7]],
+      ["Squat", 100, [5]],
+      ["Pull-up", null, [5]],
     ].map(([exerciseName, weight, reps], i) => ({
       exerciseName,
       exerciseId: i + 1,
@@ -256,15 +258,28 @@ try {
   };
   await p.reload();
   await click("История");
-  for (const pattern of ["80 4x5", "55 2x9 1x8", "16 x9 x8 x7"])
-    await p.getByText(pattern, { exact: true }).waitFor();
+  await p.locator(".entry strong").filter({ hasText: "пятница" }).waitFor();
+  await p.locator(".entry .set-group").first().waitFor();
+  assert.deepEqual(
+    (await p.locator(".entry .set-group").allTextContents()).map(s => s.trim()),
+    ["80 кг 4x5", "55 кг 2x9 1x8", "16 кг 1x9 1x8 1x7", "100 кг 1x5", "1x5"],
+  );
   await fit();
   await p.screenshot({ path: "dist/history.png" });
+  for (const width of [320, 390, 768]) {
+    await p.setViewportSize({ width, height: 780 });
+    await fit();
+    const offsets = await p.locator(".entry .load").evaluateAll((weights) =>
+      weights.map((weight) => weight.getBoundingClientRect().left),
+    );
+    assert.equal(new Set(offsets).size, 1);
+  }
+  await p.setViewportSize({ width: 360, height: 780 });
   await click("Новая тренировка");
   await field("Дата").fill("2026-12-26");
   await click("Добавить упражнение");
   await p.locator("dialog .row").first().click();
-  await p.getByText("80 кг 4x5").waitFor();
+  await p.locator(".previous .set-group").filter({ hasText: "80 кг 4x5" }).waitFor();
   await copy.click();
   assert.equal(await field("weight 4").inputValue(), "80");
   assert.equal(await field("reps 4").inputValue(), "5");

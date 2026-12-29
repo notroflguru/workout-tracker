@@ -6,7 +6,7 @@ type Sets =
   Workout["workoutExerciseResponseList"][number]["exerciseSetResponseList"];
 
 // Group adjacent sets only, keeping changes of weight and sequence intact.
-export function compact(sets: Sets, withUnits = false) {
+function SetSummary({ sets }: { sets: Sets }) {
   const groups: {
     weight: number | null;
     runs: { reps: number; count: number }[];
@@ -18,17 +18,16 @@ export function compact(sets: Sets, withUnits = false) {
     if (last?.reps === reps) last.count++;
     else runs.push({ reps, count: 1 });
   }
-  return groups
-    .map(({ weight, runs }) => {
-      const counted = runs.some((r) => r.count > 1);
-      const pattern = runs
-        .map((r) => (counted ? r.count : "") + "x" + r.reps)
-        .join(" ");
-      return weight === null
-        ? pattern
-        : weight + (withUnits ? " кг " : " ") + pattern;
-    })
-    .join(" · ");
+  return (
+    <span className="set-summary">
+      {groups.map(({ weight, runs }, i) => (
+        <span className="set-group" key={i}>
+          {weight !== null && <b className="load">{weight} кг</b>}{" "}
+          <span>{runs.map((r) => r.count + "x" + r.reps).join(" ")}</span>
+        </span>
+      ))}
+    </span>
+  );
 }
 
 type Props = {
@@ -110,6 +109,7 @@ export function Previous({
     );
   if (!match) return null;
   const when = new Date(match.date + "T12:00").toLocaleDateString("ru", {
+    weekday: "short",
     day: "numeric",
     month: "short",
     ...(date.slice(0, 4) !== match.date.slice(0, 4) ? { year: "numeric" } : {}),
@@ -119,11 +119,11 @@ export function Previous({
       type="button"
       className="previous"
       title="Скопировать вес и повторы без RIR"
-      aria-label={`Скопировать подходы за ${when}: ${compact(match.sets, true)} без RIR`}
       onClick={() => onCopy(match.sets)}
     >
+      <span className="sr-only">Скопировать подходы без RIR.</span>
       <small>В прошлый раз · {when}</small>
-      <b>{compact(match.sets, true)}</b>
+      <SetSummary sets={match.sets} />
       <Copy size={16} aria-hidden="true" />
     </button>
   );
@@ -193,7 +193,7 @@ function Entry({
         w.workoutExerciseResponseList.map((e) => (
           <span className="line" key={e.id}>
             <span>{e.exerciseName}</span>
-            <b>{compact(e.exerciseSetResponseList)}</b>
+            <SetSummary sets={e.exerciseSetResponseList} />
           </span>
         ))
       ) : (
